@@ -4,6 +4,7 @@ import { useResource } from "../hooks.js";
 import { Icon } from "../ui/Icons.jsx";
 import { Badge } from "../components.jsx";
 import { revealSurface } from "../ui/motion.js";
+import { toast } from "../ui/toast.js";
 
 export function EventWizard({ event = {}, user, onSaved, onCancel }) {
   const clubs = user.clubs.filter((c) => c.roleDansClub === "RESPONSABLE");
@@ -31,7 +32,7 @@ export function EventWizard({ event = {}, user, onSaved, onCancel }) {
     dateHeureFin: event.dateHeureFin ? localDateTime(event.dateHeureFin) : "",
     capaciteMax: event.capaciteMax || 30,
     clubId: event.clubId || clubs[0]?.id || "",
-    statut: event.statut || "BROUILLON",
+    statut: event.statut || "PUBLIE",
   }));
   const change = (e) =>
     setValues((v) => ({ ...v, [e.target.name]: e.target.value }));
@@ -47,11 +48,21 @@ export function EventWizard({ event = {}, user, onSaved, onCancel }) {
   }
   async function submit(e) {
     e.preventDefault();
+    if (step === 0 && values.titre.trim().length < 3)
+      return fail("Le titre doit contenir au moins 3 caractères.");
+    if (step === 0 && values.description.trim().length < 10)
+      return fail("Décrivez l’événement en quelques mots (10 caractères minimum).");
+    if (step === 1 && !event.id && new Date(values.dateHeureDebut) <= new Date())
+      return fail("La date de début doit être dans le futur.");
     if (
       step === 1 &&
       new Date(values.dateHeureFin) <= new Date(values.dateHeureDebut)
     )
       return fail("La fin de l’événement doit être postérieure au début.");
+    if (step === 1 && !(Number(values.capaciteMax) >= 1))
+      return fail("La capacité doit être d’au moins 1 place.");
+    if (step === 1 && user.role === "ETUDIANT" && !values.clubId)
+      return fail("Choisissez le club organisateur.");
     if (step < 2) return move(step + 1);
     setBusy(true);
     setError("");
@@ -69,6 +80,7 @@ export function EventWizard({ event = {}, user, onSaved, onCancel }) {
       onSaved(result);
     } catch (failure) {
       fail(failure.message);
+      toast(failure.message, "error");
     } finally {
       setBusy(false);
     }
@@ -338,7 +350,16 @@ export function EventCreation({ user }) {
     <EventWizard
       user={user}
       onCancel={() => navigate("/manage/events")}
-      onSaved={() => navigate("/manage/events")}
+      onSaved={(created) => {
+        toast(
+          created.statut === "PUBLIE"
+            ? "Événement publié. Les étudiants intéressés vont recevoir un e-mail."
+            : "Brouillon enregistré. Publiez-le quand il est prêt.",
+        );
+        // The club dashboard then shows the club this event belongs to.
+        if (created.clubId) sessionStorage.setItem("campus360:managed-club", created.clubId);
+        navigate(`/manage/events/${created.id}`);
+      }}
     />
   );
 }

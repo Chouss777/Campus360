@@ -31,7 +31,7 @@ public class MediaController {
 
     @PostMapping(value="/media", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
-    public Map<String, String> upload(@RequestParam MultipartFile image) throws IOException {
+    public Map<String, String> upload(@RequestParam MultipartFile image, @RequestParam(defaultValue="") String usage) throws IOException {
         var user = access.current();
         if (!"ETUDIANT".equals(user.get("role")) && !"ADMINISTRATEUR".equals(user.get("role"))) throw new ApiException(403, "FORBIDDEN", "Accès non autorisé.");
         if (image.isEmpty() || image.getSize() > 2 * 1024 * 1024) throw new ApiException(422, "IMAGE_SIZE", "Choisissez une image PNG ou JPEG de 2 Mo maximum.");
@@ -50,12 +50,15 @@ public class MediaController {
                 reader.dispose();
             }
         }
+        // Club logos are public: administrators and club responsibles may publish one.
+        boolean publicRead = "ADMINISTRATEUR".equals(user.get("role")) || ("logo".equals(usage)
+                && store.exists("SELECT id FROM adhesion_club WHERE etudiant_id = ? AND statut = 'ACCEPTE' AND role_dans_club = 'RESPONSABLE'", user.get("id")));
         Files.createDirectories(directory);
         String name = UUID.randomUUID() + extension;
         Path file = directory.resolve(name);
         try (var input = image.getInputStream()) {
             Files.copy(input, file);
-            store.update("INSERT INTO uploaded_media(filename, owner_id, public_read) VALUES (?, ?, ?)", name, user.get("id"), "ADMINISTRATEUR".equals(user.get("role")));
+            store.update("INSERT INTO uploaded_media(filename, owner_id, public_read) VALUES (?, ?, ?)", name, user.get("id"), publicRead);
         } catch (IOException | RuntimeException exception) {
             Files.deleteIfExists(file);
             throw exception;
@@ -67,12 +70,18 @@ public class MediaController {
     public ResponseEntity<Resource> read(@PathVariable String name) {
         if (!name.matches("[a-f0-9-]{36}\\.(png|jpg)")) throw new ApiException(404, "NOT_FOUND", "Image introuvable.");
         var metadata = store.one("SELECT owner_id, public_read FROM uploaded_media WHERE filename = ?", name);
-        if (!Boolean.TRUE.equals(metadata.get("publicRead")) && !access.current().get("id").equals(metadata.get("ownerId"))) {
+        if (!Boolean.TRUE.equals(metadata.get("publicRead")) && !canReadPrivate(metadata.get("ownerId"))) {
             throw new ApiException(403, "IMAGE_FORBIDDEN", "Accès non autorisé à cette image.");
         }
         Path file = directory.resolve(name).normalize();
         if (!file.startsWith(directory) || !Files.isRegularFile(file)) throw new ApiException(404, "NOT_FOUND", "Image introuvable.");
         MediaType type = name.endsWith(".png") ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG;
         return ResponseEntity.ok().contentType(type).body(new FileSystemResource(file));
+    }
+
+    /** Private photos are visible to their owner and to the administration. */
+    private boolean canReadPrivate(Object ownerId) {
+        var viewer = access.current();
+        return viewer.get("id").equals(ownerId) || "ADMINISTRATEUR".equals(viewer.get("role"));
     }
 }

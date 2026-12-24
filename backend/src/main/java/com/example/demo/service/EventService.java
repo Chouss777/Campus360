@@ -31,9 +31,14 @@ public class EventService {
     private final CampusStore store;
     private final AccessService access;
     private final MailService mail;
-    private static final ZoneId CAMPUS_ZONE = ZoneId.of("Africa/Casablanca");
+    static final ZoneId CAMPUS_ZONE = ZoneId.of("Africa/Casablanca");
+    static final java.time.format.DateTimeFormatter EMAIL_DATE =
+            java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM yyyy 'à' HH'h'mm", java.util.Locale.FRENCH);
 
-    public EventService(CampusStore store, AccessService access, MailService mail) {
+    private final NotificationService notifications;
+
+    public EventService(CampusStore store, AccessService access, MailService mail, NotificationService notifications) {
+        this.notifications = notifications;
         this.store = store;
         this.access = access;
         this.mail = mail;
@@ -44,8 +49,8 @@ public class EventService {
         List<Object> arguments = new ArrayList<>();
         if (!text.isBlank()) {
             sql.append("AND (e.titre ILIKE ? OR e.description ILIKE ?) ");
-            arguments.add("%" + text.trim() + "%");
-            arguments.add("%" + text.trim() + "%");
+            arguments.add(CampusStore.contains(text.trim()));
+            arguments.add(CampusStore.contains(text.trim()));
         }
         if (category != null && !category.isBlank()) {
             sql.append("AND e.categorie = ? ");
@@ -103,9 +108,14 @@ public class EventService {
             id = UUID.randomUUID();
             store.update("INSERT INTO evenement(id, titre, description, categorie, date_heure_debut, date_heure_fin, lieu, capacite_max, statut, club_id, annonceur_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     id, input.titre().trim(), input.description().trim(), input.categorie().trim(), input.dateHeureDebut(), input.dateHeureFin(), input.lieu().trim(), input.capaciteMax(), input.statut(), clubId, advertiser);
+            if ("PUBLIE".equals(input.statut())) notifications.eventPublished(id);
         } else {
             var event = lock(id);
             own(event);
+            // A cancelled or withdrawn event stays cancelled: otherwise an organizer could undo an administrative withdrawal.
+            if ("ANNULE".equals(event.get("statut")) && !"ANNULE".equals(input.statut())) {
+                throw new ApiException(409, "EVENT_CANCELLED", "Un événement annulé ou retiré ne peut plus être republié. Créez un nouvel événement.");
+            }
             boolean suspended = "SUSPENDU".equals(event.get("statut"));
             if (suspended != "SUSPENDU".equals(input.statut())) {
                 throw new ApiException(403, "ADMIN_MODERATION_REQUIRED", "Seule l’administration peut suspendre ou rétablir cet événement.");
@@ -114,6 +124,7 @@ public class EventService {
             if (input.capaciteMax() < confirmed(id)) throw new ApiException(409, "CAPACITY_TOO_SMALL", "La capacité doit couvrir toutes les inscriptions confirmées.");
             store.update("UPDATE evenement SET titre = ?, description = ?, categorie = ?, date_heure_debut = ?, date_heure_fin = ?, lieu = ?, capacite_max = ?, statut = ? WHERE id = ?",
                     input.titre().trim(), input.description().trim(), input.categorie().trim(), input.dateHeureDebut(), input.dateHeureFin(), input.lieu().trim(), input.capaciteMax(), input.statut(), id);
+            if ("BROUILLON".equals(event.get("statut")) && "PUBLIE".equals(input.statut())) notifications.eventPublished(id);
         }
         return decorate(store.one(EVENTS + "WHERE e.id = ?", id));
     }
@@ -143,19 +154,22 @@ public class EventService {
             throw new ApiException(409, "MODERATION_TRANSITION_INVALID", "Cette action ne correspond pas à l’état actuel de l’événement.");
         }
         store.update("UPDATE evenement SET statut = ? WHERE id = ?", targetStatus, id);
+        if ("BROUILLON".equals(event.get("statut")) && "PUBLIE".equals(targetStatus)) notifications.eventPublished(id);
     }
 
     public Map<String, Object> register(UUID eventId) {
         UUID studentId = access.require("ETUDIANT");
         var event = lock(eventId);
         if (!"PUBLIE".equals(event.get("statut"))) throw new ApiException(409, "EVENT_UNAVAILABLE", "Cet événement est indisponible.");
+        if (!((Instant) event.get("dateHeureFin")).isAfter(Instant.now())) throw new ApiException(409, "EVENT_ENDED", "Cet événement est terminé.");
         if (store.exists("SELECT id FROM inscription WHERE evenement_id = ? AND etudiant_id = ? AND statut = 'CONFIRMEE'", eventId, studentId)) {
             throw new ApiException(409, "REGISTRATION_EXISTS", "Vous êtes déjà inscrit à cet événement.");
         }
         if (confirmed(eventId) >= ((Number) event.get("capaciteMax")).intValue()) throw new ApiException(409, "EVENT_FULL", "Cet événement est complet.");
         store.update("INSERT INTO inscription(etudiant_id, evenement_id) VALUES (?, ?) ON CONFLICT (etudiant_id, evenement_id) DO UPDATE SET statut = 'CONFIRMEE', date_inscription = now()", studentId, eventId);
         var user = access.current();
-        mail.enqueue((String) user.get("email"), "Campus360 — Confirmation d’inscription", "Votre inscription est confirmée.\n\n" + event.get("titre") + "\nDébut : " + event.get("dateHeureDebut") + "\nLieu : " + event.get("lieu"));
+        mail.enqueue((String) user.get("email"), "Campus360 — Confirmation d’inscription", "Votre inscription est confirmée.\n\n" + event.get("titre") + "\nDébut : "
+                + EMAIL_DATE.format(((Instant) event.get("dateHeureDebut")).atZone(CAMPUS_ZONE)) + " (heure du Maroc)\nLieu : " + event.get("lieu"));
         var registration = store.one("SELECT * FROM inscription WHERE evenement_id = ? AND etudiant_id = ?", eventId, studentId);
         registration.put("evenement", detail(eventId));
         return registration;
@@ -171,9 +185,11 @@ public class EventService {
     public List<Map<String, Object>> planning() {
         UUID studentId = access.require("ETUDIANT");
         var registrations = store.list("SELECT * FROM inscription WHERE etudiant_id = ? ORDER BY date_inscription DESC", studentId);
-        for (var registration : registrations) {
-            registration.put("evenement", decorate(store.one(EVENTS + "WHERE e.id = ?", registration.get("evenementId"))));
+        Map<Object, Map<String, Object>> events = new java.util.HashMap<>();
+        for (var event : decorate(store.list(EVENTS + "WHERE e.id IN (SELECT evenement_id FROM inscription WHERE etudiant_id = ?)", studentId))) {
+            events.put(event.get("id"), event);
         }
+        registrations.forEach(registration -> registration.put("evenement", events.get(registration.get("evenementId"))));
         return registrations;
     }
 
@@ -181,6 +197,20 @@ public class EventService {
 
     private int confirmed(UUID id) {
         return ((Number) store.one("SELECT count(*) AS total FROM inscription WHERE evenement_id = ? AND statut = 'CONFIRMEE'", id).get("total")).intValue();
+    }
+
+    /** One managed event with its registrants: for its organizer, or any event for the administration. */
+    public Map<String, Object> managedDetail(UUID id) {
+        var user = access.current();
+        var event = decorate(store.one(EVENTS + "WHERE e.id = ?", id));
+        if (!"ADMINISTRATEUR".equals(user.get("role"))) own(event);
+        event.put("inscrits", store.list("""
+                SELECT i.id, i.statut, i.date_inscription, u.prenom, u.nom, u.email, et.filiere, et.niveau
+                FROM inscription i JOIN utilisateur u ON u.id = i.etudiant_id
+                LEFT JOIN etudiant et ON et.utilisateur_id = i.etudiant_id
+                WHERE i.evenement_id = ? ORDER BY i.statut, i.date_inscription DESC
+                """, id));
+        return event;
     }
 
     private void own(Map<String, Object> event) {

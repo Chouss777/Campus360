@@ -15,7 +15,7 @@ export function OrganizerDashboard({ user }) {
     <>
       <header className="page-heading row dashboard-heading">
         <div>
-          <h1>Tableau de bord – Organisateur</h1>
+          <h1>Tableau de bord · Annonceur</h1>
           <p>
             <strong>Bonjour, {user.prenom} !</strong>
             <br />
@@ -32,6 +32,7 @@ export function OrganizerDashboard({ user }) {
             ["PUBLIE", "Événements publiés", "calendar"],
             ["BROUILLON", "Brouillons à préparer", "edit"],
             ["SUSPENDU", "Événements suspendus", "shield"],
+            ["INSCRITS", "Inscriptions confirmées", "users"],
           ].map(([status, label, icon]) => (
             <div className="counter-card" key={status}>
               <span className="counter-icon">
@@ -39,7 +40,9 @@ export function OrganizerDashboard({ user }) {
               </span>
               <div>
                 <strong>
-                  {events.filter((e) => e.statut === status).length}
+                  {status === "INSCRITS"
+                    ? events.reduce((total, e) => total + e.capaciteMax - e.placesRestantes, 0)
+                    : events.filter((e) => e.statut === status).length}
                 </strong>
                 <span>{label}</span>
               </div>
@@ -75,7 +78,9 @@ export function OrganizerDashboard({ user }) {
                         <div className="event-thumbnail">
                           <Artwork category={e.categorie} title={e.titre} organizer={e.organisateur} />
                         </div>
-                        <strong>{e.titre}</strong>
+                        <a href={`#/manage/events/${e.id}`}>
+                          <strong>{e.titre}</strong>
+                        </a>
                       </div>
                     </td>
                     <td>{eventDate(e)}</td>
@@ -89,7 +94,7 @@ export function OrganizerDashboard({ user }) {
                     <td>
                       <a
                         className="button compact"
-                        href={`#/manage/events?edit=${e.id}`}
+                        href={`#/manage/events/${e.id}`}
                         aria-label={`Gérer ${e.titre}`}
                       >
                         <Icon name="edit" size={16} />

@@ -24,6 +24,7 @@ class EventModerationTests {
     @Autowired private CampusStore store;
     @Autowired private EventService events;
     @Autowired private ClubService clubs;
+    @Autowired private NotificationService notifications;
 
     private UUID admin;
     private UUID manager;
@@ -160,6 +161,48 @@ class EventModerationTests {
         assertEquals(409, assertThrows(ApiException.class, () -> events.validate(event)).status);
         assertEquals(409, assertThrows(ApiException.class, () -> events.suspend(event)).status);
         assertEquals("ANNULE", status());
+    }
+
+    @Test
+    void organizerCannotRepublishAWithdrawnEvent() {
+        authenticate(admin);
+        events.withdraw(event);
+        authenticate(manager);
+        assertEquals("EVENT_CANCELLED", assertThrows(ApiException.class, () -> events.save(event, input("PUBLIE", club))).code);
+        assertEquals("ANNULE", status());
+    }
+
+    @Test
+    void studentsCannotRegisterForAnEventThatHasEnded() {
+        store.update("UPDATE evenement SET date_heure_debut = now() - interval '2 days', date_heure_fin = now() - interval '1 day' WHERE id = ?", event);
+        authenticate(student);
+        assertEquals("EVENT_ENDED", assertThrows(ApiException.class, () -> events.register(event)).code);
+    }
+
+    @Test
+    void organizerSeesTheRegistrantsOfTheirEventButOthersCannot() {
+        store.update("INSERT INTO inscription(etudiant_id, evenement_id) VALUES (?, ?)", student, event);
+        authenticate(manager);
+        assertEquals(1, ((List<?>) events.managedDetail(event).get("inscrits")).size());
+        authenticate(advertiser);
+        assertEquals(403, assertThrows(ApiException.class, () -> events.managedDetail(event)).status);
+        authenticate(admin);
+        assertEquals(1, ((List<?>) events.managedDetail(event).get("inscrits")).size());
+    }
+
+    @Test
+    void publishingADraftEmailsOnlyStudentsWithMatchingInterests() {
+        store.update("UPDATE evenement SET statut = 'BROUILLON' WHERE id = ?", event);
+        store.update("UPDATE etudiant SET centres_interet = '{TEST, sport}' WHERE utilisateur_id = ?", student);
+        store.update("UPDATE etudiant SET centres_interet = '{musique}' WHERE utilisateur_id = ?", anotherStudent);
+        authenticate(admin);
+
+        events.validate(event);
+        // The real run happens after commit on a worker; tests have no LLM key, so the keyword fallback is used.
+        notifications.notifyInterestedStudents(event);
+
+        assertEquals(1, store.list("SELECT id FROM outbound_email WHERE recipient = ? AND subject LIKE 'Nouvel événement%'", "d01-" + student + "@usms.ac.ma").size());
+        assertTrue(store.list("SELECT id FROM outbound_email WHERE recipient = ?", "d01-" + anotherStudent + "@usms.ac.ma").isEmpty());
     }
 
     private UUID user(String role) {

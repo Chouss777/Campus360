@@ -291,6 +291,7 @@ html:has(.auth-layout) {
   text-align: center;
 }
 .auth-links p { margin: 0 0 10px; }
+.auth-links > a { display: block; }
 .auth-layout .auth-card a { font-weight: 550; text-decoration: none; }
 .auth-layout .auth-card a:hover { text-decoration: underline; }
 .auth-layout .auth-card > p:has(a) { margin-top: 22px; text-align: center; }

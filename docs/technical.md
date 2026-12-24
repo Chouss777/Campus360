@@ -13,7 +13,7 @@ flowchart LR
     Browser[Navigateur React] -->|HTTP /api/| Nginx[Nginx ou proxy Vite]
     Nginx -->|JSON, multipart| Backend[API Spring Boot]
     Backend -->|SQL via JdbcTemplate| PostgreSQL[(PostgreSQL)]
-    Backend -->|SMTP| Mail[Mailpit en démonstration]
+    Backend -->|SMTP| Mail[Fournisseur SMTP]
     Backend -->|fichiers image| Uploads[(Volume uploaded_images)]
 ```
 
@@ -23,7 +23,7 @@ flowchart LR
 | API | Java 21, Spring Boot 4, Spring MVC, Security, Validation, JDBC | Contrôleurs REST, règles métier, sessions, validation, accès SQL et envoi différé des courriels. |
 | Données | PostgreSQL 17, Flyway | Persistance relationnelle et migrations versionnées. |
 | Déploiement | Docker Compose, Nginx | Construction des images, routage `/api/`, stockage persistant et lancement local intégré. |
-| Courriels | SMTP ; Mailpit en démonstration | Livraison des codes OTP et confirmations d’inscription. |
+| Courriels | SMTP (fournisseur externe, ex. Gmail) | Livraison des codes OTP et confirmations d’inscription. |
 
 Le backend est organisé principalement sous
 `backend/src/main/java/com/example/demo/` :
@@ -74,8 +74,11 @@ navigation après authentification.
 1. L’inscription crée un compte étudiant associé à une adresse `@usms.ac.ma` et
    enregistre le mot de passe sous forme de hash BCrypt.
 2. Un code OTP à six chiffres est envoyé via une file de courriels persistée
-   en base. Il expire après 15 minutes ; après cinq essais infructueux, un
-   nouveau code est nécessaire. Le renvoi est limité à une demande par minute.
+   en base puis remis par SMTP à l’adresse saisie. Il expire après 24 heures ;
+   après cinq essais infructueux, un nouveau code est nécessaire. Le renvoi est
+   limité à une demande par minute. La connexion reste refusée tant que
+   l’adresse n’est pas vérifiée. Une inscription jamais vérifiée dont le code a
+   expiré peut être refaite avec la même adresse.
 3. La connexion crée une session serveur et un cookie `HttpOnly`, avec
    renouvellement de l’identifiant de session. La durée d’inactivité maximale
    configurée est de 30 minutes.
@@ -177,9 +180,8 @@ les photos de profil sont privées, les logos administratifs sont publics.
 
 Les OTP et confirmations d’inscription sont d’abord insérés dans
 `outbound_email`. Un traitement planifié tente d’envoyer jusqu’à dix messages
-toutes les cinq secondes ; en cas d’échec, il réessaie après 30 secondes.
-Mailpit remplace le serveur de courrier externe dans la configuration Docker
-de démonstration.
+toutes les cinq secondes ; en cas d’échec, il réessaie avec un délai croissant
+(30 s, 60 s, 90 s…) et abandonne le message après dix tentatives.
 
 ## API REST
 
@@ -350,7 +352,6 @@ docker compose up --build -d
 | Frontend (Nginx) | `http://localhost:8080` |
 | API backend | `http://localhost:8081/api/v1` |
 | PostgreSQL | `localhost:15432` |
-| Interface Mailpit | `http://localhost:8025` |
 
 Nginx sert l’application monopage et transmet `/api/` au backend. Les volumes
 `postgres_data` et `uploaded_images` conservent respectivement la base et les
@@ -388,9 +389,9 @@ Les principaux paramètres configurables sont :
 | `SPRING_PROFILES_ACTIVE` | Profil Spring ; `demo` active l’initialisation de démonstration | Défini à `demo` par Compose. |
 | `DEMO_ACCOUNT_PASSWORD` | Mot de passe attribué aux comptes prédéfinis du seed | À fournir dans `.env` pour Compose. |
 | `UPLOAD_DIR` | Répertoire persistant des images | `./uploads` hors Docker ; `/app/uploads` dans Compose. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS` | Configuration du transport SMTP | Mailpit `mail:1025` dans Compose. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS` | Configuration du transport SMTP | À renseigner dans `.env` (ex. `smtp.gmail.com:587`). |
 | `CAMPUS360_MAIL_FROM` | Adresse d’expédition SMTP autorisée par le fournisseur | `campus360@usms.ac.ma` en démonstration locale. |
-| `MAIL_TRANSPORT` | Transport sortant : `smtp` ou `graph` | `smtp` (Mailpit en démonstration). |
+| `MAIL_TRANSPORT` | Transport sortant : `smtp` ou `graph` | `smtp`. |
 | `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_SENDER` | Authentification OAuth2 app-only et boîte d’expédition Microsoft Graph | Vides; requis avec `MAIL_TRANSPORT=graph`. |
 | `COOKIE_SECURE` | Active l’attribut `Secure` du cookie de session | `false` par défaut ; à adapter si l’application est servie en HTTPS. |
 

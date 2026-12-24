@@ -9,6 +9,7 @@ services:
       - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
@@ -23,12 +24,12 @@ services:
       DB_USER: ${POSTGRES_USER:-campus360}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       DEMO_ACCOUNT_PASSWORD: ${DEMO_ACCOUNT_PASSWORD:?Set DEMO_ACCOUNT_PASSWORD in .env}
-      SMTP_HOST: ${SMTP_HOST:-mail}
-      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST in .env}
+      SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_AUTH: ${SMTP_AUTH:-false}
-      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      SMTP_AUTH: ${SMTP_AUTH:-true}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
       CAMPUS360_MAIL_FROM: ${CAMPUS360_MAIL_FROM:-campus360@usms.ac.ma}
       MAIL_TRANSPORT: ${MAIL_TRANSPORT:-smtp}
       GRAPH_TENANT_ID: ${GRAPH_TENANT_ID:-}
@@ -37,6 +38,13 @@ services:
       GRAPH_SENDER: ${GRAPH_SENDER:-}
       SPRING_PROFILES_ACTIVE: demo
       UPLOAD_DIR: /app/uploads
+      # true behind HTTPS (production); false for plain http://localhost.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      # AI assistant (Groq, OpenAI-compatible). Empty key = assistant disabled.
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-openai/gpt-oss-120b}
+    restart: unless-stopped
     volumes:
       - uploaded_images:/app/uploads
     ports:
@@ -44,8 +52,6 @@ services:
     depends_on:
       database:
         condition: service_healthy
-      mail:
-        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/v1/health"]
       interval: 5s
@@ -55,17 +61,13 @@ services:
 
   frontend:
     build: ./frontend
+    restart: unless-stopped
     ports:
       - "127.0.0.1:${APP_PORT:-8080}:80"
     depends_on:
       backend:
         condition: service_healthy
 
-  mail:
-    image: axllent/mailpit:latest
-    ports:
-      - "127.0.0.1:8025:8025"
-      - "127.0.0.1:1025:1025"
 
 volumes:
   postgres_data:

@@ -4,6 +4,8 @@ import { Action } from "../components.jsx";
 import { Icon } from "./Icons.jsx";
 import logo from "../assets/branding/campus360-logo.png";
 import { revealSurface } from "./motion.js";
+import { Assistant } from "./Assistant.jsx";
+import { RoleBadge } from "./workspace.jsx";
 
 export function Layout({ user, path, onLogout, children }) {
   const [open, setOpen] = useState(false);
@@ -15,7 +17,7 @@ export function Layout({ user, path, onLogout, children }) {
   const accountMenu = useRef(null);
   function closeNavigation() {
     setOpen(false);
-    if (mobile)
+    if (collapsible)
       requestAnimationFrame(() =>
         document.getElementById("main-content")?.focus(),
       );
@@ -34,6 +36,9 @@ export function Layout({ user, path, onLogout, children }) {
   const organizing =
     organizer && (path.startsWith("/manage") || user?.role === "ANNONCEUR");
   const administering = admin && path.startsWith("/admin");
+  // Students and visitors get a hidden sidebar opened from the menu button; managers keep a compact one.
+  const drawer = !admin && !organizer;
+  const collapsible = mobile || drawer;
   useEffect(() => {
     const media = window.matchMedia("(max-width:900px)");
     const update = () => {
@@ -45,39 +50,57 @@ export function Layout({ user, path, onLogout, children }) {
   }, []);
   const campusLinks = [
     ["/home", "Accueil", "home"],
-    ["/events", "Événements", "calendar"],
+    ["/events", "Événements", "search"],
+    ["/calendar", "Calendrier", "calendar"],
     ["/clubs", "Clubs universitaires", "users"],
   ];
-  const links = administering
-    ? [
-        ["/admin/events", "Modération des événements", "shield"],
-        ["/admin/clubs", "Gestion des clubs", "users"],
-        ["/admin/users", "Comptes et rôles", "user"],
-        ...campusLinks,
-      ]
-    : organizing
-      ? [
-          ["/manage", "Tableau de bord", "grid"],
-          ["/manage/events", "Mes événements", "calendar"],
-          ["/manage/events/new", "Créer un événement", "plus"],
-          ...(manager
-            ? [["/manage/members", "Adhésions et membres", "users"]]
-            : []),
-          ...campusLinks,
-        ]
-      : [
-          ...campusLinks,
-          ...(student
-            ? [
-                ["/planning", "Mon planning", "calendar"],
-                ["/registrations", "Mes inscriptions", "check"],
-                ["/memberships", "Mes adhésions", "users"],
-                ["/profile", "Profil", "user"],
-              ]
-            : []),
-          ...(organizer ? [["/manage", "Espace organisateur", "grid"]] : []),
-          ...(admin ? [["/admin/events", "Administration", "shield"]] : []),
-        ];
+  // One stable menu per role: each workspace keeps its own section, whatever page is open.
+  const sections = [
+    admin && [
+      "ADMINISTRATION",
+      [
+        ["/admin", "Tableau de bord", "chart"],
+        ["/admin/users", "Utilisateurs", "user"],
+        ["/admin/clubs", "Clubs", "grid"],
+        ["/admin/events", "Événements", "shield"],
+      ],
+    ],
+    user?.role === "ANNONCEUR" && [
+      "ESPACE ANNONCEUR",
+      [
+        ["/manage", "Tableau de bord", "chart"],
+        ["/manage/events", "Mes événements", "calendar"],
+        ["/manage/events/new", "Créer un événement", "plus"],
+      ],
+    ],
+    manager && [
+      "MON CLUB",
+      [
+        ["/manage", "Tableau de bord du club", "chart"],
+        ["/manage/club", "Fiche du club", "edit"],
+        ["/manage/members", "Membres et demandes", "users"],
+        ["/manage/events", "Événements du club", "calendar"],
+        ["/manage/events/new", "Créer un événement", "plus"],
+      ],
+    ],
+    ["CAMPUS", campusLinks],
+    student && [
+      "MON ESPACE",
+      [
+        ["/registrations", "Mes inscriptions", "check"],
+        ["/memberships", "Mes adhésions", "users"],
+        ["/profile", "Profil", "user"],
+      ],
+    ],
+  ].filter(Boolean);
+  const exactOnly = ["/admin", "/manage", "/home"];
+  const isActive = (href) =>
+    href === path ||
+    (!exactOnly.includes(href) &&
+      href !== "/manage/events" &&
+      path.startsWith(`${href}/`)) ||
+    (href === "/manage/events" && path === "/manage/events") ||
+    (href === "/registrations" && path === "/planning");
   useEffect(() => {
     if (!open) return;
     const original = document.body.style.overflow;
@@ -118,7 +141,7 @@ export function Layout({ user, path, onLogout, children }) {
   }
   return (
     <div
-      className={`app-layout ${!user ? "guest-layout" : ""} ${organizing ? "organizer-layout" : ""} ${administering ? "admin-layout" : ""} ${path === "/home" ? "home-layout" : ""}`}
+      className={`app-layout ${drawer ? "drawer-layout" : "compact-sidebar"} ${!user ? "guest-layout" : ""} ${organizing ? "organizer-layout" : ""} ${administering ? "admin-layout" : ""} ${path === "/home" ? "home-layout" : ""}`}
     >
       <a
         className="skip-link"
@@ -145,8 +168,8 @@ export function Layout({ user, path, onLogout, children }) {
         ref={menu}
         className={`sidebar ${open ? "is-open" : ""}`}
         aria-label="Menu Campus360"
-        inert={mobile && !open ? true : undefined}
-        aria-hidden={mobile && !open ? true : undefined}
+        inert={collapsible && !open ? true : undefined}
+        aria-hidden={collapsible && !open ? true : undefined}
       >
         <button
           className="mobile-close icon-button"
@@ -161,33 +184,29 @@ export function Layout({ user, path, onLogout, children }) {
         <a className="brand" href="#/home" onClick={closeNavigation}>
           <img src={logo} alt="Campus360 — La plateforme de la vie étudiante" />
         </a>
-        <p className="nav-label">
-          {organizing
-            ? "ESPACE ORGANISATEUR"
-            : admin
-              ? "CAMPUS360 · USMS"
-              : "MENU PRINCIPAL"}
-        </p>
-        <nav aria-label="Navigation principale">
-          {links.map(([href, label, icon]) => {
-            const active =
-              href === path ||
-              (href === "/events" && path.startsWith("/events/")) ||
-              (href === "/clubs" && path.startsWith("/clubs/"));
-            return (
-              <a
-                key={href}
-                href={`#${href}`}
-                className={active ? "active" : ""}
-                aria-current={active ? "page" : undefined}
-                onClick={closeNavigation}
-              >
-                <Icon name={icon} />
-                <span>{label}</span>
-              </a>
-            );
-          })}
+        <nav aria-label="Navigation principale" className="ws-nav">
+          {sections.map(([title, items]) => (
+            <div className="ws-nav-section" key={title}>
+              <p className="nav-label">{title}</p>
+              {items.map(([href, label, icon]) => {
+                const active = isActive(href);
+                return (
+                  <a
+                    key={href}
+                    href={`#${href}`}
+                    className={active ? "active" : ""}
+                    aria-current={active ? "page" : undefined}
+                    onClick={closeNavigation}
+                  >
+                    <Icon name={icon} />
+                    <span>{label}</span>
+                  </a>
+                );
+              })}
+            </div>
+          ))}
         </nav>
+        {!admin && !organizer && (
         <div className="sidebar-note">
           <strong>
             {organizing
@@ -203,6 +222,7 @@ export function Layout({ user, path, onLogout, children }) {
             Explorer le campus <Icon name="arrow" size={14} />
           </a>
         </div>
+        )}
       </aside>
       <div className="workspace" inert={open ? true : undefined}>
         <header className="topbar">
@@ -251,6 +271,15 @@ export function Layout({ user, path, onLogout, children }) {
               Rechercher
             </button>
           </form>
+          {user && (
+            <p className="connected-as" title={`Connecté en tant que ${user.prenom} ${user.nom}`}>
+              <RoleBadge role={user.role} />
+              {manager && <span className="role-badge role-responsable">Responsable</span>}
+              <strong>
+                {user.prenom} {user.nom}
+              </strong>
+            </p>
+          )}
           {user ? (
             <details
               ref={accountMenu}
@@ -287,6 +316,7 @@ export function Layout({ user, path, onLogout, children }) {
                   </a>
                 )}
                 <Action
+                  success="Vous êtes déconnecté. À bientôt !"
                   onClick={async () => {
                     await api("/auth/session", { method: "DELETE" });
                     onLogout();
@@ -311,6 +341,17 @@ export function Layout({ user, path, onLogout, children }) {
         <main id="main-content" data-page={path} tabIndex={-1}>
           {children}
         </main>
+        <footer className="site-footer">
+          <img src="/footer-mark.png" alt="" width="24" height="24" />
+          <p>
+            <strong>Campus360</strong> · La plateforme de la vie étudiante de l’USMS.
+          </p>
+          <a href="https://www.instagram.com/campus360_khouribga/" target="_blank" rel="noreferrer">
+            Instagram
+          </a>
+          <small>© {new Date().getFullYear()} Campus360. Tous droits réservés.</small>
+        </footer>
+        {user && <Assistant />}
       </div>
     </div>
   );

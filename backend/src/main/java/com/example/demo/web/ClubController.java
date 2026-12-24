@@ -27,7 +27,22 @@ public class ClubController {
     Map<String, Object> update(@PathVariable UUID id, @Valid @RequestBody Requests.Club input) { return clubs.save(id, input); }
     @PutMapping("/admin/clubs/{id}/responsible")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void nominate(@PathVariable UUID id, @Valid @RequestBody Requests.Responsible input) { clubs.nominate(id, input.etudiantId()); }
+    void nominate(@PathVariable UUID id, @Valid @RequestBody Requests.Responsibility input) {
+        if (input.remplaceId() == null) clubs.nominate(id, input.etudiantId());
+        else clubs.replaceResponsible(id, input.remplaceId(), input.etudiantId());
+    }
+    @DeleteMapping("/admin/clubs/{id}/responsible/{studentId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void removeResponsible(@PathVariable UUID id, @PathVariable UUID studentId) { clubs.removeResponsible(id, studentId); }
+    @DeleteMapping("/admin/clubs/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable UUID id) { clubs.delete(id); }
+    @GetMapping("/admin/clubs/{id}/memberships")
+    List<Map<String, Object>> adminMembers(@PathVariable UUID id) { return clubs.adminMembers(id); }
+    @GetMapping("/managed/clubs")
+    List<Map<String, Object>> managed() { return clubs.managed(); }
+    @PutMapping("/managed/clubs/{id}")
+    Map<String, Object> updateManaged(@PathVariable UUID id, @Valid @RequestBody Requests.ClubProfile input) { return clubs.updateByManager(id, input); }
     @PostMapping("/clubs/{id}/memberships")
     @ResponseStatus(HttpStatus.CREATED)
     Map<String, Object> join(@PathVariable UUID id) { return clubs.join(id); }

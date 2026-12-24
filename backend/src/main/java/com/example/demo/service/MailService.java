@@ -31,7 +31,11 @@ public class MailService {
                 delivery.send((String) row.get("recipient"), (String) row.get("subject"), (String) row.get("body"));
                 store.update("DELETE FROM outbound_email WHERE id = ?", row.get("id"));
             } catch (RuntimeException exception) {
-                store.update("UPDATE outbound_email SET next_attempt_at = now() + interval '30 seconds' WHERE id = ?", row.get("id"));
+                // Back off 30 s, 60 s, 90 s… and give up after 10 attempts so a bad address is not retried forever.
+                store.update("UPDATE outbound_email SET attempts = attempts + 1, next_attempt_at = now() + interval '30 seconds' * (attempts + 1) WHERE id = ?", row.get("id"));
+                if (store.update("DELETE FROM outbound_email WHERE id = ? AND attempts >= 10", row.get("id")) > 0) {
+                    log.error("Email {} dropped after 10 failed delivery attempts.", row.get("id"));
+                }
                 log.warn("Email delivery failed for queued message {}. Delivery will be retried.", row.get("id"), exception);
             }
         }

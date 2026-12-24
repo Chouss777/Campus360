@@ -34,6 +34,11 @@ public class CampusStore {
         return jdbc.update(sql, parameters);
     }
 
+    /** LIKE pattern matching the text literally: %, _ and \ typed by a user are not wildcards. */
+    public static String contains(String text) {
+        return "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+    }
+
     public boolean exists(String sql, Object... parameters) {
         return !list(sql, parameters).isEmpty();
     }

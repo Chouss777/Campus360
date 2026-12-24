@@ -14,14 +14,24 @@ public final class Requests {
                          @Size(max=100) String cneApogee) {}
     public record Verification(@NotBlank @Email String email, @NotBlank @Pattern(regexp="[0-9]{6}") String code) {}
     public record EmailInput(@NotBlank @Email String email) {}
+    public record PasswordReset(@NotBlank @Email String email, @NotBlank @Pattern(regexp="[0-9]{6}") String code,
+                                @NotBlank @Size(min=8, max=72) String motDePasse) {}
     public record Login(@NotBlank @Email String email, @NotBlank String motDePasse) {}
+    public record Assistant(@jakarta.validation.constraints.NotEmpty @jakarta.validation.constraints.Size(max = 40) java.util.List<java.util.Map<String, String>> messages) {}
     public record Profile(@NotNull @Size(max=200) String filiere,
                           @NotNull @Size(max=100) String niveau,
                           @NotNull @Size(max=30) List<@NotBlank @Size(max=100) String> centresInteret,
                           @Size(max=2000) String photoProfil) {}
     public record Account(@Pattern(regexp="ETUDIANT|ANNONCEUR|ADMINISTRATEUR") String role,
                           Boolean actif, @Size(max=200) String nomOrganisation,
-                          @Size(max=120) String typePartenaire, @Size(max=50) String contactTel) {}
+                          @Size(max=120) String typePartenaire, @Size(max=50) String contactTel,
+                          @Size(max=120) String nom, @Size(max=120) String prenom,
+                          @Size(max=100) String cneApogee, @Size(max=200) String filiere,
+                          @Size(max=100) String niveau) {}
+    public record Responsibility(@NotNull UUID etudiantId, UUID remplaceId) {}
+    public record ClubProfile(@NotBlank @Size(max=20000) String description,
+                              @NotBlank @Size(max=120) String categorie, @NotNull @Size(max=2800000) String logoUrl,
+                              @Size(max=500) String contact, @Size(max=1000) String bureau) {}
     public record Responsible(@NotNull UUID etudiantId) {}
     public record Membership(@NotBlank @Pattern(regexp="ACCEPTE|REFUSE") String statut) {}
     public record Club(@NotBlank @Size(max=200) String nomClub, @NotBlank @Size(max=20000) String description,

@@ -27,6 +27,8 @@ public class EventController {
     Map<String, Object> detail(@PathVariable UUID id) { return events.detail(id); }
     @GetMapping("/managed/events")
     List<Map<String, Object>> managed() { return events.managed(false); }
+    @GetMapping("/managed/events/{id}")
+    Map<String, Object> managedDetail(@PathVariable UUID id) { return events.managedDetail(id); }
     @GetMapping("/admin/events")
     List<Map<String, Object>> admin() { return events.managed(true); }
     @PostMapping("/events")

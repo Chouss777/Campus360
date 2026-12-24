@@ -21,7 +21,8 @@ class MailServiceTests {
 
         new MailService(store, delivery).deliver();
 
-        verify(store).update("UPDATE outbound_email SET next_attempt_at = now() + interval '30 seconds' WHERE id = ?", id);
+        verify(store).update(contains("attempts = attempts + 1"), eq(id));
+        verify(store).update("DELETE FROM outbound_email WHERE id = ? AND attempts >= 10", id);
         verify(store, never()).update("DELETE FROM outbound_email WHERE id = ?", id);
     }
 }

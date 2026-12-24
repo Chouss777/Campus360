@@ -3,6 +3,7 @@ import { dateTime } from "./api.js";
 import { Artwork } from "./ui/Artwork.jsx";
 import { Icon } from "./ui/Icons.jsx";
 import { ClubAvatar } from "./ui/ClubAvatar.jsx";
+import { toast } from "./ui/toast.js";
 
 export function ResourceState({
   resource,
@@ -46,11 +47,12 @@ export function Form({
     setMessage("");
     try {
       const feedback = await onSubmit(values);
-      setMessage(
-        typeof feedback === "string" ? feedback : "Enregistrement effectué.",
-      );
+      const text = typeof feedback === "string" ? feedback : "Enregistrement effectué.";
+      setMessage(text);
+      toast(text);
     } catch (failure) {
       setError(failure.message);
+      toast(failure.message, "error");
     } finally {
       setBusy(false);
       requestAnimationFrame(() => feedback.current?.focus());
@@ -90,16 +92,21 @@ export function Action({
   children,
   className = "",
   disabled = false,
+  success = "",
+  confirm = "",
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function act() {
+    if (confirm && !window.confirm(confirm)) return;
     setBusy(true);
     setError("");
     try {
       await onClick();
+      toast(success);
     } catch (failure) {
       setError(failure.message);
+      toast(failure.message, "error");
     } finally {
       setBusy(false);
     }

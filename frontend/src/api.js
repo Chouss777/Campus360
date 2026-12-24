@@ -44,13 +44,13 @@ export function navigate(path) {
   window.scrollTo(0, 0);
 }
 
-export async function uploadImage(file, currentUrl = "") {
+export async function uploadImage(file, currentUrl = "", usage = "") {
   if (!file || file.size === 0) return currentUrl;
   if (file.size > 2 * 1024 * 1024)
     throw new Error("Choisissez une image de 2 Mo maximum.");
   const form = new FormData();
   form.append("image", file);
-  return (await api("/media", { method: "POST", body: form })).url;
+  return (await api(`/media${usage ? `?usage=${usage}` : ""}`, { method: "POST", body: form })).url;
 }
 
 export function dateTime(value, campusDateTime) {

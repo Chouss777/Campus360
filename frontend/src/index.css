@@ -159,3 +159,8 @@ button:disabled:hover {
 ::selection {
   background: #e1d9ff;
 }
+
+/* Phones (iOS Safari) zoom into any field under 16px when it gets focus: keep fields at 16px on touch screens. */
+@media (hover: none) and (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; }
+}

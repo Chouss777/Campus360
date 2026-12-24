@@ -290,24 +290,39 @@ export function EventDetail({ id, user }) {
                   </div>
                 </div>
                 <hr />
-                <h2>Participants</h2>
-                <div className="participant-count">
-                  <Icon name="users" />
-                  <strong>{event.capaciteMax - event.placesRestantes}</strong>
-                  <span>
-                    inscription
-                    {event.capaciteMax - event.placesRestantes > 1 ? "s" : ""}{" "}
-                    confirmée
-                    {event.capaciteMax - event.placesRestantes > 1 ? "s" : ""}
-                  </span>
-                </div>
-                <p className="availability">
-                  {event.placesRestantes === 0
-                    ? "Toutes les places sont réservées."
-                    : event.placesRestantes +
-                      " places disponibles sur " +
-                      event.capaciteMax}
-                </p>
+                {/* Registration figures are for organizers and the administration only. */}
+                {user &&
+                (user.role !== "ETUDIANT" ||
+                  user.clubs?.some((club) => club.roleDansClub === "RESPONSABLE")) ? (
+                  <>
+                    <h2>Participants</h2>
+                    <div className="participant-count">
+                      <Icon name="users" />
+                      <strong>{event.capaciteMax - event.placesRestantes}</strong>
+                      <span>
+                        inscription
+                        {event.capaciteMax - event.placesRestantes > 1 ? "s" : ""}{" "}
+                        confirmée
+                        {event.capaciteMax - event.placesRestantes > 1 ? "s" : ""}
+                      </span>
+                    </div>
+                    <p className="availability">
+                      {event.placesRestantes === 0
+                        ? "Toutes les places sont réservées."
+                        : event.placesRestantes +
+                          " places disponibles sur " +
+                          event.capaciteMax}
+                    </p>
+                  </>
+                ) : (
+                  <p className="availability">
+                    {event.passe
+                      ? "Cet événement est terminé."
+                      : event.placesRestantes === 0
+                        ? "Toutes les places sont réservées."
+                        : "Inscriptions ouvertes."}
+                  </p>
+                )}
               </section>
               <div className="booking-action">
                 <ResourceState
@@ -321,6 +336,8 @@ export function EventDetail({ id, user }) {
                         <Icon name="check" size={17} /> Inscription confirmée
                       </p>
                       <Action
+                        success="Inscription annulée."
+                        confirm="Annuler votre inscription à cet événement ?"
                         onClick={async () => {
                           await api("/me/registrations/" + registration.id, {
                             method: "DELETE",
@@ -336,6 +353,7 @@ export function EventDetail({ id, user }) {
                   ) : !user || user.role === "ETUDIANT" ? (
                     <Action
                       className="primary"
+                      success={user ? "Inscription confirmée ! Un e-mail de confirmation vous a été envoyé." : ""}
                       disabled={event.placesRestantes === 0 || event.passe}
                       onClick={register}
                     >
@@ -491,6 +509,7 @@ export function ClubDetail({ id, user }) {
                 {(!user || user.role === "ETUDIANT") && (
                   <Action
                     className="primary"
+                    success={user ? "Demande d’adhésion envoyée au responsable du club." : ""}
                     disabled={pending || member}
                     onClick={async () => {
                       if (!user) return authenticateReturn("/clubs/" + id);

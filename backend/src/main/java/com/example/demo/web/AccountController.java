@@ -41,6 +41,18 @@ public class AccountController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     void resend(@Valid @RequestBody Requests.EmailInput input) { accounts.resend(input.email()); }
 
+    @PostMapping("/auth/password/forgot")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    void forgotPassword(@Valid @RequestBody Requests.EmailInput input) { accounts.forgotPassword(input.email()); }
+
+    @PostMapping("/auth/password/reset")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void resetPassword(@Valid @RequestBody Requests.PasswordReset input) {
+        UUID id = accounts.resetPassword(input);
+        // Anyone still signed in with the old password is logged out.
+        sessions.getAllSessions(id.toString(), false).forEach(session -> session.expireNow());
+    }
+
     @PostMapping("/auth/session")
     Map<String, Object> login(@Valid @RequestBody Requests.Login input, HttpServletRequest request) {
         var user = accounts.authenticate(input);
@@ -81,12 +93,21 @@ public class AccountController {
         return accounts.users(q, role, actif);
     }
 
+    @GetMapping("/admin/users/{id}")
+    Map<String, Object> user(@PathVariable UUID id) { return accounts.userDetail(id); }
+
+    @DeleteMapping("/admin/users/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable UUID id) {
+        accounts.deleteAccount(id);
+        sessions.getAllSessions(id.toString(), false).forEach(session -> session.expireNow());
+    }
+
     @PatchMapping("/admin/users/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void update(@PathVariable UUID id, @Valid @RequestBody Requests.Account input) {
-        accounts.updateAccount(id, input);
         // Expire every existing session after a suspension or role change.
-        if (Boolean.FALSE.equals(input.actif()) || input.role() != null) {
+        if (accounts.updateAccount(id, input)) {
             sessions.getAllSessions(id.toString(), false).forEach(session -> session.expireNow());
         }
     }

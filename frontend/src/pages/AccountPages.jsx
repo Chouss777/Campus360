@@ -33,12 +33,24 @@ export function AuthPage({ mode = "login", onAuthenticated, returnTo }) {
       await api("/auth/register", { method: "POST", body });
       sessionStorage.setItem("campus360:verificationEmail", body.email);
       navigate("/verify");
-      return;
+      return "Compte créé. Un code de vérification a été envoyé à " + body.email + ".";
     }
     if (mode === "verify") {
       await api("/auth/verify", { method: "POST", body });
       navigate("/login");
-      return;
+      return "Adresse vérifiée. Vous pouvez maintenant vous connecter.";
+    }
+    if (mode === "forgot") {
+      await api("/auth/password/forgot", { method: "POST", body });
+      sessionStorage.setItem("campus360:verificationEmail", body.email);
+      navigate("/reset");
+      return "Si un compte existe pour cette adresse, un code vient d’être envoyé.";
+    }
+    if (mode === "reset") {
+      await api("/auth/password/reset", { method: "POST", body });
+      sessionStorage.setItem("campus360:passwordReset", "1");
+      navigate("/login");
+      return "Mot de passe modifié. Connectez-vous avec le nouveau.";
     }
     const user = await api("/auth/session", { method: "POST", body });
     onAuthenticated(user);
@@ -54,12 +66,24 @@ export function AuthPage({ mode = "login", onAuthenticated, returnTo }) {
     navigate(
       target.startsWith("/") && !target.startsWith("//") ? target : "/events",
     );
+    return `Bienvenue, ${user.prenom} !`;
   }
   const titles = {
     login: "Connexion",
     register: "Créer mon compte",
     verify: "Vérifier mon adresse",
+    forgot: "Recevoir un code",
+    reset: "Changer mon mot de passe",
   };
+  const headings = {
+    forgot: "Mot de passe oublié",
+    reset: "Nouveau mot de passe",
+  };
+  const passwordChanged =
+    mode === "login" && sessionStorage.getItem("campus360:passwordReset");
+  useEffect(() => {
+    if (passwordChanged) sessionStorage.removeItem("campus360:passwordReset");
+  }, [passwordChanged]);
   return (
     <AuthLayout>
       <section className="auth-card card">
@@ -67,20 +91,37 @@ export function AuthPage({ mode = "login", onAuthenticated, returnTo }) {
           <span aria-hidden="true" /> VOTRE ESPACE UNIVERSITAIRE
         </span>
         <h1 ref={heading} tabIndex={-1}>
-          {mode === "login" ? "Bienvenue sur Campus360" : titles[mode]}
+          {mode === "login" ? "Bienvenue sur Campus360" : headings[mode] || titles[mode]}
         </h1>
         {mode === "login" && (
           <p className="auth-description">
             Connectez-vous à votre espace universitaire.
           </p>
         )}
+        {passwordChanged && (
+          <p role="status" className="auth-description">
+            Mot de passe modifié. Connectez-vous avec le nouveau.
+          </p>
+        )}
         {mode === "register" && (
           <p>Utilisez votre adresse universitaire @usms.ac.ma.</p>
         )}
+        {mode === "forgot" && (
+          <p>
+            Saisissez votre adresse universitaire : si un compte existe, vous
+            recevrez un code à six chiffres valable 30 minutes.
+          </p>
+        )}
+        {mode === "reset" && (
+          <p>
+            Saisissez le code reçu par e-mail et choisissez un nouveau mot de
+            passe.
+          </p>
+        )}
         {mode === "verify" && (
           <p>
-            Saisissez le code à six chiffres reçu sur votre adresse
-            universitaire.
+            Saisissez le code à six chiffres reçu par e-mail sur votre adresse
+            universitaire. Il reste valable 24 heures.
           </p>
         )}
         <Form key={mode} onSubmit={submit} submitLabel={titles[mode]}>
@@ -121,7 +162,7 @@ export function AuthPage({ mode = "login", onAuthenticated, returnTo }) {
             autoComplete="email"
             maxLength={254}
           />
-          {mode === "verify" ? (
+          {(mode === "verify" || mode === "reset") && (
             <AuthField
               name="code"
               label="Code de vérification"
@@ -134,21 +175,22 @@ export function AuthPage({ mode = "login", onAuthenticated, returnTo }) {
               autoComplete="one-time-code"
               maxLength={6}
             />
-          ) : (
+          )}
+          {mode !== "verify" && mode !== "forgot" && (
             <AuthField
               name="motDePasse"
-              label="Mot de passe"
+              label={mode === "reset" ? "Nouveau mot de passe" : "Mot de passe"}
               icon="lock"
               type="password"
               {...draft("motDePasse")}
               placeholder={
-                mode === "register" ? "8 caractères minimum" : "Votre mot de passe"
+                mode === "login" ? "Votre mot de passe" : "8 caractères minimum"
               }
               required
-              minLength={mode === "register" ? 8 : undefined}
+              minLength={mode === "login" ? undefined : 8}
               maxLength={72}
               autoComplete={
-                mode === "register" ? "new-password" : "current-password"
+                mode === "login" ? "current-password" : "new-password"
               }
             />
           )}
@@ -159,8 +201,20 @@ export function AuthPage({ mode = "login", onAuthenticated, returnTo }) {
               Nouveau sur Campus360 ?<br />
               <a href="#/register">Créer un compte universitaire</a>
             </p>
+            <a href="#/forgot">Mot de passe oublié ?</a>
             <a href="#/verify">Vérifier mon adresse e-mail</a>
           </div>
+        )}
+        {(mode === "forgot" || mode === "reset") && (
+          <p>
+            {mode === "reset" && (
+              <>
+                <a href="#/forgot">Renvoyer un code</a>
+                {" · "}
+              </>
+            )}
+            <a href="#/login">Retour à la connexion</a>
+          </p>
         )}
         {mode === "register" && (
           <p>
@@ -251,6 +305,7 @@ export function StudentProfile({ user, onChanged }) {
                 },
               });
               onChanged(updated);
+              return "Profil enregistré. Vos centres d’intérêt servent aux recommandations.";
             }}
           >
             <Field
@@ -454,6 +509,8 @@ export function Planning({ registrationsOnly = false }) {
                   )}
                   {registration.statut === "CONFIRMEE" && (
                     <Action
+                      success="Inscription annulée."
+                      confirm="Annuler votre inscription à cet événement ?"
                       onClick={async () => {
                         await api("/me/registrations/" + registration.id, {
                           method: "DELETE",
