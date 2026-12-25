@@ -95,15 +95,7 @@ export function Catalogue() {
             ))}
           </select>
         </label>
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            name="disponibles"
-            checked={filters.disponibles}
-            onChange={change}
-          />
-          Places disponibles
-        </label>
+        
         <button onClick={() => setFilters(empty)}>Réinitialiser</button>
       </section>
       <ResourceState resource={resource}>
