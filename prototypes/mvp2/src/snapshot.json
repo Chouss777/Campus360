@@ -1,0 +1,195 @@
+{
+ "clubs": [
+  {
+   "id": "alkhawarizmi",
+   "nom": "AL KHAWARIZMI IT",
+   "categorie": "Technologie",
+   "description": "AL KHAWARIZMI IT est consacré à l'informatique et à la robotique. Son orientation invite les étudiants à découvrir la programmation, à partager leurs connaissances du numérique et à explorer la conception de solutions techniques en équipe.",
+   "logo": "clubs/alkhawarizmi.webp"
+  },
+  {
+   "id": "beelite",
+   "nom": "Beelite Club",
+   "categorie": "Culture",
+   "description": "Beelite Club rassemble les étudiants autour de la culture, de la créativité et du dialogue. Il valorise la diversité culturelle, l'expression personnelle et la collaboration, avec une attention particulière à l'engagement au sein de la communauté.",
+   "logo": "clubs/beelite.webp"
+  },
+  {
+   "id": "arts",
+   "nom": "CLUB THE ARTS",
+   "categorie": "Arts",
+   "description": "Un espace d'expression et de découverte pour les étudiants sensibles aux arts. Sa vocation peut se décliner dans la création visuelle, le partage d'idées et la rencontre entre différentes sensibilités artistiques, sans présumer d'un programme d'activités précis.",
+   "logo": "clubs/arts.webp"
+  },
+  {
+   "id": "enactus",
+   "nom": "ENACTUS FPK",
+   "categorie": "Entrepreneuriat social",
+   "description": "ENACTUS FPK associe l'initiative étudiante à l'entrepreneuriat social. Son approche repose sur des projets concrets répondant à des enjeux économiques, sociaux et environnementaux, avec l'ambition d'améliorer durablement les conditions de vie des communautés concernées.",
+   "logo": "clubs/enactus.webp"
+  },
+  {
+   "id": "jlm",
+   "nom": "JLM",
+   "categorie": "Entrepreneuriat social",
+   "description": "JLM porte à la FPK les valeurs des Jeunes Leaders Marocains : entrepreneuriat social, solidarité et respect de l'environnement. Sa démarche encourage les étudiants à transformer leurs idées en initiatives utiles à la communauté et à développer leur sens des responsabilités.",
+   "logo": "clubs/jlm.webp"
+  },
+  {
+   "id": "khachaba",
+   "nom": "نادي الخشبة للفنون والمسرح الجامعي",
+   "categorie": "Théâtre",
+   "description": "Consacré aux arts et au théâtre universitaire, ce club offre un point de rencontre autour de l'expression scénique. Son orientation peut se traduire par la découverte du jeu, de l'écriture dramatique et du travail collectif, selon les projets portés par ses membres.",
+   "logo": "clubs/khachaba.webp"
+  },
+  {
+   "id": "talib",
+   "nom": "نادي من أجل الطالب",
+   "categorie": "Culture",
+   "description": "Ce club met la culture et la création étudiante à l'honneur. Une rencontre littéraire organisée à la FPK témoigne de son intérêt pour l'écriture et les échanges autour des œuvres, au service de l'expression et du dialogue entre étudiants.",
+   "logo": "clubs/talib.webp"
+  }
+ ],
+ "events": [
+  {
+   "id": "e1",
+   "titre": "Atelier informatique",
+   "description": "Exemple pour le planning et l’historique.",
+   "categorie": "Technologie",
+   "debut": "2026-11-14T13:00",
+   "fin": "2026-11-14T15:00",
+   "lieu": "Salle informatique",
+   "capacite": 30,
+   "places": 29,
+   "club": "alkhawarizmi",
+   "organisateur": "AL KHAWARIZMI IT",
+   "statut": "PUBLIE"
+  },
+  {
+   "id": "e2",
+   "titre": "Atelier web",
+   "description": "Découvrez le développement web lors de cet atelier.",
+   "categorie": "Technologie",
+   "debut": "2026-11-20T13:00",
+   "fin": "2026-11-20T15:00",
+   "lieu": "Salle informatique",
+   "capacite": 30,
+   "places": 30,
+   "club": "alkhawarizmi",
+   "organisateur": "AL KHAWARIZMI IT",
+   "statut": "PUBLIE"
+  },
+  {
+   "id": "e3",
+   "titre": "Rencontre culturelle",
+   "description": "Échanges et découvertes culturelles sur le campus.",
+   "categorie": "Culture",
+   "debut": "2026-11-22T13:00",
+   "fin": "2026-11-22T15:00",
+   "lieu": "Espace polyvalent",
+   "capacite": 60,
+   "places": 60,
+   "club": "beelite",
+   "organisateur": "Beelite Club",
+   "statut": "PUBLIE"
+  },
+  {
+   "id": "e4",
+   "titre": "Rencontre institutionnelle",
+   "description": "Un événement publié par le service universitaire.",
+   "categorie": "Campus",
+   "debut": "2026-11-24T13:00",
+   "fin": "2026-11-24T15:00",
+   "lieu": "Amphithéâtre",
+   "capacite": 75,
+   "places": 75,
+   "club": null,
+   "organisateur": "Service universitaire",
+   "statut": "PUBLIE"
+  },
+  {
+   "id": "e5",
+   "titre": "Atelier IA : premiers pas avec les LLM",
+   "description": "Découvrez comment fonctionnent les grands modèles de langage et construisez un petit assistant pendant l’atelier. Ordinateur portable conseillé.",
+   "categorie": "Technologie",
+   "debut": "2026-12-17T14:00",
+   "fin": "2026-12-17T16:00",
+   "lieu": "Salle informatique",
+   "capacite": 30,
+   "places": 30,
+   "club": "alkhawarizmi",
+   "organisateur": "AL KHAWARIZMI IT",
+   "statut": "PUBLIE"
+  },
+  {
+   "id": "e6",
+   "titre": "Soirée culturelle de fin d’année",
+   "description": "Musique, poésie, théâtre et stands culturels pour célébrer la fin de l’année avec toute la communauté étudiante.",
+   "categorie": "Culture",
+   "debut": "2026-12-20T18:00",
+   "fin": "2026-12-20T21:00",
+   "lieu": "Espace polyvalent",
+   "capacite": 120,
+   "places": 119,
+   "club": "beelite",
+   "organisateur": "Beelite Club",
+   "statut": "PUBLIE"
+  },
+  {
+   "id": "e7",
+   "titre": "Workshop : créer un chatbot web avec l'IA",
+   "description": "Atelier pratique où chaque participant construit un petit chatbot intégré à un site web, avec une API d'intelligence artificielle (LLM). Au programme : les bases des modèles de langage, l'appel d'une API depuis le web et l'intégration dans une page HTML/JavaScript. Ordinateur portable conseillé.",
+   "categorie": "Technologie",
+   "debut": "2026-12-31T15:00",
+   "fin": "2026-12-31T18:00",
+   "lieu": "Salle informatique",
+   "capacite": 30,
+   "places": 29,
+   "club": "alkhawarizmi",
+   "organisateur": "AL KHAWARIZMI IT",
+   "statut": "PUBLIE"
+  },
+  {
+   "id": "e8",
+   "titre": "Hackathon web 24h",
+   "description": "Par équipes de 3 à 4, concevez une application web utile au campus en 24 heures. Mentors, repas et prix pour les meilleures équipes.",
+   "categorie": "Technologie",
+   "debut": "2027-01-09T10:00",
+   "fin": "2027-01-10T10:00",
+   "lieu": "Salle informatique",
+   "capacite": 40,
+   "places": 40,
+   "club": "alkhawarizmi",
+   "organisateur": "AL KHAWARIZMI IT",
+   "statut": "PUBLIE"
+  },
+  {
+   "id": "e9",
+   "titre": "Pitch : projets à impact social",
+   "description": "Les équipes présentent leurs projets d’entrepreneuriat social devant un jury. Ouvert à tous les étudiants curieux ou porteurs d’idées.",
+   "categorie": "Entrepreneuriat social",
+   "debut": "2027-01-14T14:00",
+   "fin": "2027-01-14T17:00",
+   "lieu": "Amphithéâtre",
+   "capacite": 80,
+   "places": 80,
+   "club": "enactus",
+   "organisateur": "ENACTUS FPK",
+   "statut": "PUBLIE"
+  },
+  {
+   "id": "e10",
+   "titre": "Forum stages & orientation",
+   "description": "Rencontrez des entreprises et des anciens étudiants : offres de stages, conseils CV et orientation après la licence.",
+   "categorie": "Campus",
+   "debut": "2027-01-21T09:00",
+   "fin": "2027-01-21T13:00",
+   "lieu": "Amphithéâtre",
+   "capacite": 150,
+   "places": 150,
+   "club": null,
+   "organisateur": "Service universitaire",
+   "statut": "PUBLIE"
+  }
+ ]
+}

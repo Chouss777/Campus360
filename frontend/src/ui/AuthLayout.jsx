@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Icon } from "./Icons.jsx";
-import logo from "../assets/branding/campus360-logo.png";
+import logo from "../assets/branding/campus360-logo.webp";
 import "./Auth.css";
 
 export function AuthLayout({ children }) {

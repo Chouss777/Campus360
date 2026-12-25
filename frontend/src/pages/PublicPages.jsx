@@ -2,108 +2,9 @@ import { useState } from "react";
 import { api, dateTime, navigate } from "../api.js";
 import { useResource } from "../hooks.js";
 import { Action, Badge, ClubCard, EventList, ResourceState } from "../components.jsx";
-import { Artwork } from "../ui/Artwork.jsx";
+import { Ticket } from "../campus/Ticket.jsx";
 import { ClubAvatar } from "../ui/ClubAvatar.jsx";
 import { Icon } from "../ui/Icons.jsx";
-import { eventDate } from "../ui/presentation.js";
-
-export function Catalogue() {
-  const empty = {
-    q: "",
-    categorie: "",
-    date: "",
-    clubId: "",
-    disponibles: false,
-  };
-  const [filters, setFilters] = useState(() => ({
-    ...empty,
-    q:
-      new URLSearchParams(window.location.hash.split("?")[1] || "").get("q") ||
-      "",
-  }));
-  const query = new URLSearchParams();
-  Object.entries(filters).forEach(([key, value]) => {
-    if (value) query.set(key, value);
-  });
-  const resource = useResource(`/events?${query}`);
-  const all = useResource("/events");
-  const clubs = useResource("/clubs");
-  const change = (event) =>
-    setFilters({
-      ...filters,
-      [event.target.name]:
-        event.target.type === "checkbox"
-          ? event.target.checked
-          : event.target.value,
-    });
-  const categories = [
-    ...new Set((all.data || []).map((event) => event.categorie)),
-  ];
-
-  return (
-    <>
-      <header className="page-heading">
-        <h1>Événements du campus</h1>
-        <p>Découvrez les activités et rencontres de l’USMS.</p>
-      </header>
-      <section className="filters" aria-label="Filtrer les événements">
-        <label>
-          Rechercher
-          <input
-            name="q"
-            value={filters.q}
-            onChange={change}
-            placeholder="Titre ou mot-clé"
-          />
-        </label>
-        <label>
-          Catégorie
-          <select
-            aria-label="Catégorie"
-            name="categorie"
-            value={filters.categorie}
-            onChange={change}
-          >
-            <option value="">Toutes les catégories</option>
-            {categories.map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Date
-          <input
-            type="date"
-            name="date"
-            value={filters.date}
-            onChange={change}
-          />
-        </label>
-        <label>
-          Club
-          <select
-            aria-label="Club"
-            name="clubId"
-            value={filters.clubId}
-            onChange={change}
-          >
-            <option value="">Tous les clubs</option>
-            {clubs.data?.map((club) => (
-              <option value={club.id} key={club.id}>
-                {club.nomClub}
-              </option>
-            ))}
-          </select>
-        </label>
-        
-        <button onClick={() => setFilters(empty)}>Réinitialiser</button>
-      </section>
-      <ResourceState resource={resource}>
-        <EventList events={resource.data || []} />
-      </ResourceState>
-    </>
-  );
-}
 
 function authenticateReturn(path) {
   sessionStorage.setItem("campus360:returnTo", path);
@@ -115,6 +16,7 @@ export function EventDetail({ id, user }) {
   const registrations = useResource(
     user?.role === "ETUDIANT" ? "/me/registrations" : null,
   );
+  const clubs = useResource("/clubs");
   const [confirmation, setConfirmation] = useState(null);
   const [tab, setTab] = useState("description");
   const event = resource.data;
@@ -139,25 +41,56 @@ export function EventDetail({ id, user }) {
           </a>
           <div className="event-detail-layout">
             <article className="event-detail-main">
-              <div className="event-cover">
-                <Artwork category={event.categorie} title={event.titre} organizer={event.organisateur} />
-                <Badge>{event.categorie}</Badge>
+              <Ticket event={event} clubs={clubs.data} booked={!!registration} link={false} heading="h1" actions={
+              <div className="booking-action">
+                <ResourceState
+                  resource={registrations}
+                  loadingLabel="Vérification de votre inscription…"
+                  errorLabel="Impossible de vérifier votre inscription."
+                >
+                  {registration ? (
+                    <>
+                      <p className="confirmed-note">
+                        <Icon name="check" size={17} /> Inscription confirmée
+                      </p>
+                      <Action
+                        success="Inscription annulée."
+                        confirm="Annuler votre inscription à cet événement ?"
+                        onClick={async () => {
+                          await api("/me/registrations/" + registration.id, {
+                            method: "DELETE",
+                          });
+                          setConfirmation(null);
+                          registrations.reload();
+                          resource.reload();
+                        }}
+                      >
+                        Annuler mon inscription
+                      </Action>
+                    </>
+                  ) : !user || user.role === "ETUDIANT" ? (
+                    <Action
+                      className="primary"
+                      success={user ? "Inscription confirmée ! Un e-mail de confirmation vous a été envoyé." : ""}
+                      disabled={event.placesRestantes === 0 || event.passe}
+                      onClick={register}
+                    >
+                      <Icon name="users" size={17} />
+                      {event.passe
+                        ? "Événement terminé"
+                        : event.placesRestantes === 0
+                          ? "Complet"
+                          : "S’inscrire"}
+                    </Action>
+                  ) : (
+                    <p>Les inscriptions sont réservées aux étudiants.</p>
+                  )}
+                </ResourceState>
+                {!user && (
+                  <small>Connectez-vous avec votre compte universitaire.</small>
+                )}
               </div>
-              <h1>{event.titre}</h1>
-              <div className="event-meta">
-                <span>
-                  <Icon name="calendar" />
-                  {eventDate(event, "date")}
-                </span>
-                <span>
-                  <Icon name="clock" />
-                  {eventDate(event, "time")} – {eventDate(event, "time", true)}
-                </span>
-                <span>
-                  <Icon name="pin" />
-                  {event.lieu}
-                </span>
-              </div>
+              } />
               <div
                 className="detail-tabs"
                 role="tablist"
@@ -316,54 +249,6 @@ export function EventDetail({ id, user }) {
                   </p>
                 )}
               </section>
-              <div className="booking-action">
-                <ResourceState
-                  resource={registrations}
-                  loadingLabel="Vérification de votre inscription…"
-                  errorLabel="Impossible de vérifier votre inscription."
-                >
-                  {registration ? (
-                    <>
-                      <p className="confirmed-note">
-                        <Icon name="check" size={17} /> Inscription confirmée
-                      </p>
-                      <Action
-                        success="Inscription annulée."
-                        confirm="Annuler votre inscription à cet événement ?"
-                        onClick={async () => {
-                          await api("/me/registrations/" + registration.id, {
-                            method: "DELETE",
-                          });
-                          setConfirmation(null);
-                          registrations.reload();
-                          resource.reload();
-                        }}
-                      >
-                        Annuler mon inscription
-                      </Action>
-                    </>
-                  ) : !user || user.role === "ETUDIANT" ? (
-                    <Action
-                      className="primary"
-                      success={user ? "Inscription confirmée ! Un e-mail de confirmation vous a été envoyé." : ""}
-                      disabled={event.placesRestantes === 0 || event.passe}
-                      onClick={register}
-                    >
-                      <Icon name="users" size={17} />
-                      {event.passe
-                        ? "Événement terminé"
-                        : event.placesRestantes === 0
-                          ? "Complet"
-                          : "S’inscrire"}
-                    </Action>
-                  ) : (
-                    <p>Les inscriptions sont réservées aux étudiants.</p>
-                  )}
-                </ResourceState>
-                {!user && (
-                  <small>Connectez-vous avec votre compte universitaire.</small>
-                )}
-              </div>
             </aside>
           </div>
           {confirmation && (
@@ -403,7 +288,6 @@ export function ClubDirectory() {
       </header>
       <section className="directory-banner">
         <div>
-          <span className="eyebrow">LA VIE ASSOCIATIVE À L’USMS</span>
           <h2>
             Un campus. Des passions.
             <br />

@@ -6,8 +6,9 @@ import { AuthLayout } from "./ui/AuthLayout.jsx";
 import { Home } from "./pages/Home.jsx";
 import { EventCreation } from "./pages/EventWizard.jsx";
 import { OrganizerDashboard } from "./pages/OrganizerDashboard.jsx";
+import { Catalogue } from "./pages/Catalogue.jsx";
+import { StudentDashboard } from "./pages/StudentDashboard.jsx";
 import {
-  Catalogue,
   ClubDetail,
   ClubDirectory,
   EventDetail,
@@ -35,6 +36,7 @@ import { EventEditPage, ManagedEventPage } from "./pages/EventManagePage.jsx";
 import "./App.css";
 import "./ui/Premium.css";
 import "./ui/Workspace.css";
+import "./campus/mvp2.css";
 
 const UUID = "([0-9a-f-]{36})";
 const ADMIN_USER = new RegExp(`^/admin/users/${UUID}(/edit|/manage|/delete)?$`, "i");
@@ -97,8 +99,8 @@ export default function App() {
     );
 
   function page() {
-    if (path === "/home" || path === "/") return <Home />;
-    if (path === "/events") return <Catalogue key={location} />;
+    if (path === "/home" || path === "/") return <Home user={user} />;
+    if (path === "/events") return <Catalogue key={location} user={user} />;
     if (path === "/clubs") return <ClubDirectory />;
     if (path === "/calendar") return <Planning key={path} />;
     if (detail)
@@ -116,6 +118,7 @@ if (path === "/planning" && (student || admin || announcer))
 // Mes inscriptions: réservé aux étudiants
 if (path === "/registrations" && student)
   return <Planning key={path} registrationsOnly />;
+    if (path === "/dashboard" && student) return <StudentDashboard user={user} />;
     if (path === "/memberships" && student) return <Memberships />;
     if (path === "/profile" && student)
       return <StudentProfile user={user} onChanged={setUser} />;

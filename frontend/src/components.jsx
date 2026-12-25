@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { dateTime } from "./api.js";
-import { Artwork } from "./ui/Artwork.jsx";
+import { useResource } from "./hooks.js";
+import { TicketRow } from "./campus/Ticket.jsx";
 import { Icon } from "./ui/Icons.jsx";
 import { ClubAvatar } from "./ui/ClubAvatar.jsx";
 import { toast } from "./ui/toast.js";
@@ -149,41 +149,6 @@ export function Badge({ children }) {
   );
 }
 
-export function EventCard({ event }) {
-  return (
-    <article className="card event-card discovery-card">
-      <div className="event-art" aria-hidden="true">
-        <Artwork category={event.categorie} title={event.titre} organizer={event.organisateur} />
-        <Badge>{event.categorie}</Badge>
-      </div>
-      <div className="event-card-body">
-        <h2>
-          <a className="discovery-link" href={`#/events/${event.id}`}>{event.titre}</a>
-        </h2>
-        <p className="icon-line">
-          <Icon name="clock" size={17} />
-          {dateTime(event.dateHeureDebut, event.dateHeureDebutCampus)}
-        </p>
-        <p className="icon-line">
-          <Icon name="pin" size={17} />
-          {event.lieu}
-        </p>
-        <div className="event-card-footer">
-          <small>{event.organisateur}</small>
-          <span className={event.placesRestantes === 0 ? "full-label" : ""}>
-            {event.placesRestantes === 0
-              ? "Complet"
-              : `${event.placesRestantes} places`}
-          </span>
-        </div>
-        <span className="text-link event-details-hint" aria-hidden="true">
-          Voir les détails <Icon name="arrow" size={15} />
-        </span>
-      </div>
-    </article>
-  );
-}
-
 export function ClubCard({ club, heading = "h2" }) {
   const Title = heading;
   return (
@@ -209,12 +174,13 @@ export function ClubCard({ club, heading = "h2" }) {
 }
 
 export function EventList({ events = [] }) {
+  const clubs = useResource("/clubs");
   if (events.length === 0)
     return <p className="empty">Aucun événement ne correspond.</p>;
   return (
-    <div className="grid">
+    <div className="slips slips-grid">
       {events.map((event) => (
-        <EventCard key={event.id} event={event} />
+        <TicketRow key={event.id} event={event} clubs={clubs.data} />
       ))}
     </div>
   );

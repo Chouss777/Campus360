@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, navigate } from "../api.js";
 import { Action } from "../components.jsx";
 import { Icon } from "./Icons.jsx";
-import logo from "../assets/branding/campus360-logo.png";
+import logo from "../assets/branding/campus360-logo.webp";
 import { revealSurface } from "./motion.js";
 import { Assistant } from "./Assistant.jsx";
 
@@ -45,6 +45,8 @@ export function Layout({ user, path, onLogout, children }) {
   useEffect(() => {
     const content = document.getElementById("main-content");
     content?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    if (accountMenu.current) accountMenu.current.open = false;
     const entrance = revealSurface(content);
     return () => entrance?.cancel();
   }, [path]);
@@ -67,9 +69,22 @@ const administering = admin;  useEffect(() => {
   ["/home", "Accueil", "home"],
   ["/events", "Événements", "calendar"],
   ["/calendar", "Calendrier", "calendar"],
-  ["/clubs", "Clubs universitaires", "users"],
+  ["/clubs", "Clubs", "users"],
 ];
 
+
+const mainLinks = [
+  ...campusLinks,
+  ...(student
+    ? [["/dashboard", "Mon espace", "user"]]
+    : administering
+      ? [["/admin", "Administration", "grid"]]
+      : announcing
+        ? [["/manage", "Mon tableau", "grid"]]
+        : []),
+];
+const isCurrent = (href) =>
+  href === path || (href === "/home" ? path === "/" : path.startsWith(`${href}/`));
 
 const links = administering
   ? [...campusLinks]
@@ -196,7 +211,7 @@ const links = administering
   </nav>
 </aside>
       <div className="workspace" inert={open ? true : undefined}>
-        <header className="topbar">
+        <header className="masthead">
           {user && !administering && !announcing && (
   <button
     ref={trigger}
@@ -213,97 +228,20 @@ const links = administering
           )}
           
             
-        <div className="header-brand">
+        <a className="masthead-brand" href="#/home">
   <img
     src={logo}
-    alt="Campus360"
-    className="header-logo"
+    alt="Campus360, accueil"
+    width="82" height="61"
   />
-</div>
-{(administering || announcing) && (
-  <nav
-    className="admin-header-nav"
-    aria-label={administering ? "Navigation administrateur" : "Navigation annonceur"}
-  >
-    {links.map(([href, label, icon]) => {
-      const active =
-        href === path ||
-        (href === "/events" && path.startsWith("/events/")) ||
-        (href === "/clubs" && path.startsWith("/clubs/"));
-
-      return (
-        <a
-          key={href}
-          href={`#${href}`}
-          className={active ? "active" : ""}
-          aria-current={active ? "page" : undefined}
-        >
-          <Icon name={icon} size={16} />
-          <span>{label}</span>
-        </a>
-      );
-    })}
-  </nav>
-)}
-{manager && !mobile && (
-  <nav className="manager-header-nav" aria-label="Navigation responsable">
-    {links.map(([href, label, icon]) => {
-      const active =
-        href === path ||
-        (href === "/events" && path.startsWith("/events/")) ||
-        (href === "/clubs" && path.startsWith("/clubs/"));
-
-      return (
-        <a
-          key={href}
-          href={`#${href}`}
-          className={active ? "active" : ""}
-          aria-current={active ? "page" : undefined}
-          title={label}
-        >
-          <Icon name={icon} size={16} />
-          <span>{label}</span>
-        </a>
-      );
-    })}
-  </nav>
-)}
-{student && !organizing && !administering && (
-  <nav className="student-nav" aria-label="Navigation étudiant">
-    {campusLinks.map(([href, label, icon]) => {
-      const active =
-        href === path ||
-        (href === "/events" && path.startsWith("/events/")) ||
-        (href === "/clubs" && path.startsWith("/clubs/"));
-
-      return (
-        <a
-          key={href}
-          href={`#${href}`}
-          className={active ? "active" : ""}
-          aria-current={active ? "page" : undefined}
-        >
-          <Icon name={icon} size={18} />
-          <span>{label}</span>
-        </a>
-      );
-    })}
-  </nav>
-)}
-{!user && (
-  <nav className="student-nav guest-nav" aria-label="Navigation principale">
-    {campusLinks.map(([href, label, icon]) => (
-  <a
-    key={href}
-    href={`#${href}`}
-    className={path === href ? "active" : ""}
-  >
-    <Icon name={icon} size={18} />
-    <span>{label}</span>
-  </a>
-))}
-  </nav>
-)}
+</a>
+<nav className="main-nav" aria-label="Navigation principale">
+  {mainLinks.map(([href, label]) => (
+    <a key={href} href={`#${href}`} aria-current={isCurrent(href) ? "page" : undefined}>
+      {label}
+    </a>
+  ))}
+</nav>
          {searchOpen ? (
   
 <div
@@ -387,7 +325,7 @@ const links = administering
     </span>
   </summary>
 
-  <div className="account-popover">
+  <div className="account-panel">
     <div className="account-identity">
 
       {student && <span className="student-badge">Étudiant</span>}
@@ -466,13 +404,18 @@ const links = administering
     
     {student && (
       <>
+        <a href="#/planning">
+          <Icon name="calendar" size={18} />
+          <span>Mon planning</span>
+        </a>
+
         <a
           href="#/registrations"
           onClick={(e) =>
             e.currentTarget.closest("details").removeAttribute("open")
           }
         >
-          <Icon name="calendar" size={18} />
+          <Icon name="check" size={18} />
           <span>Mes inscriptions</span>
         </a>
 
@@ -530,7 +473,7 @@ const links = administering
   <div className="old-footer-brand">
     <img src={logo} alt="Campus360" />
     <p>
-      <strong>Campus360</strong> · La plateforme de la vie étudiante de l’USMS.
+      <strong>Campus360</strong>, la plateforme de la vie étudiante de l’USMS.
     </p>
   </div>
 
@@ -546,7 +489,16 @@ const links = administering
   </div>
 </footer>
 
-{user && <Assistant />}      </div>
+{user && path !== "/dashboard" && <Assistant />}
+<nav className="tab-bar" aria-label="Navigation mobile">
+  {mainLinks.map(([href, label, icon]) => (
+    <a key={href} href={`#${href}`} aria-current={isCurrent(href) ? "page" : undefined}>
+      <Icon name={href === "/calendar" ? "clock" : icon} size={21} />
+      <span>{{ Administration: "Admin", "Mon tableau": "Tableau", "Mon espace": "Espace" }[label] || label}</span>
+    </a>
+  ))}
+</nav>
+      </div>
     </div>
   );
 }

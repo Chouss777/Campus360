@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../ui/Icons.jsx";
-import { Artwork } from "../ui/Artwork.jsx";
+import { Stub } from "../campus/Ticket.jsx";
 import { AuthLayout } from "../ui/AuthLayout.jsx";
 import { AuthField } from "../ui/AuthField.jsx";
 import { api, dateTime, navigate, uploadImage } from "../api.js";
@@ -109,7 +109,7 @@ export function AuthPage({ mode = "login", onAuthenticated, returnTo }) {
     ? "/home"
     : returnTo ||
       sessionStorage.getItem("campus360:returnTo") ||
-      "/home";
+      "/dashboard";
     sessionStorage.removeItem("campus360:returnTo");
     navigate(
       target.startsWith("/") && !target.startsWith("//") ? target : "/events",
@@ -135,9 +135,6 @@ export function AuthPage({ mode = "login", onAuthenticated, returnTo }) {
   return (
     <AuthLayout>
       <section className="auth-card card">
-        <span className="auth-kicker">
-          <span aria-hidden="true" /> VOTRE ESPACE UNIVERSITAIRE
-        </span>
         <h1 ref={heading} tabIndex={-1}>
           {mode === "login" ? "Bienvenue sur Campus360" : headings[mode] || titles[mode]}
         </h1>
@@ -316,7 +313,7 @@ export function StudentProfile({ user, onChanged }) {
   return (
     <>
       <header className="page-heading">
-        <h1>Bonjour, {user.prenom} 👋</h1>
+        <h1>Mon profil</h1>
         <p>Retrouvez et gérez vos informations personnelles et académiques.</p>
       </header>
 
@@ -729,11 +726,7 @@ export function Planning({ registrationsOnly = false }) {
                   key={registration.id}
                 >
                   <div className="registration-art">
-                    <Artwork
-                      category={event.categorie}
-                      title={event.titre}
-                      organizer={event.organisateur}
-                    />
+                    <Stub event={event} booked={registration.statut === "CONFIRMEE"} />
                   </div>
 
                   <div className="registration-content">
@@ -1050,11 +1043,7 @@ export function Planning({ registrationsOnly = false }) {
                 {selectedEvents.map(({ event }) => (
                   <article className="card registration-card" key={event.id}>
                     <div className="registration-art">
-                      <Artwork
-                        category={event.categorie}
-                        title={event.titre}
-                        organizer={event.organisateur}
-                      />
+                      <Stub event={event} />
                     </div>
 
                     <div className="registration-content">
