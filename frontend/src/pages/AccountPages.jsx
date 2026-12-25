@@ -746,9 +746,13 @@ export function Planning({ registrationsOnly = false }) {
                     </Badge>
 
                     <h2>
-                      <a href={`#/events/${event.id}`}>
-                        {event.titre}
-                      </a>
+                      {event.statut === "PUBLIE" ? (
+                        <a href={`#/events/${event.id}`}>
+                          {event.titre}
+                        </a>
+                      ) : (
+                        event.titre
+                      )}
                     </h2>
 
                     <p className="icon-line">
@@ -763,6 +767,18 @@ export function Planning({ registrationsOnly = false }) {
                       <Icon name="pin" size={16} />
                       {event.lieu}
                     </p>
+
+                    {event.statut === "ANNULE" && (
+                      <p className="status-note">
+                        Événement annulé par l’organisation.
+                      </p>
+                    )}
+                    {event.statut === "SUSPENDU" && (
+                      <p className="status-note">
+                        Événement temporairement suspendu. Votre inscription est
+                        conservée.
+                      </p>
+                    )}
 
                     {registration.statut === "CONFIRMEE" && (
                       <Action
