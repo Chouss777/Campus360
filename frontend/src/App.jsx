@@ -31,7 +31,6 @@ import {
   UsersList,
 } from "./pages/AdminPages.jsx";
 import { ClubDashboard, ClubEditor } from "./pages/ClubManagerPages.jsx";
-import { EventCalendar } from "./pages/Calendar.jsx";
 import { EventEditPage, ManagedEventPage } from "./pages/EventManagePage.jsx";
 import "./App.css";
 import "./ui/Premium.css";
@@ -67,6 +66,7 @@ export default function App() {
 
   const student = user?.role === "ETUDIANT";
   const admin = user?.role === "ADMINISTRATEUR";
+  const announcer = user?.role === "ANNONCEUR";
   const manager =
     student && user.clubs.some((club) => club.roleDansClub === "RESPONSABLE");
   const organizer = manager || user?.role === "ANNONCEUR";
@@ -100,12 +100,7 @@ export default function App() {
     if (path === "/home" || path === "/") return <Home />;
     if (path === "/events") return <Catalogue key={location} />;
     if (path === "/clubs") return <ClubDirectory />;
-    if (path === "/calendar")
-      return user === undefined ? (
-        <p role="status">Chargement du compte…</p>
-      ) : (
-        <EventCalendar key={user?.id || "guest"} user={user} />
-      );
+    if (path === "/calendar") return <Planning key={path} />;
     if (detail)
       return detail[1] === "events" ? (
         <EventDetail key={detail[2]} id={detail[2]} user={user} />
@@ -113,10 +108,14 @@ export default function App() {
         <ClubDetail key={detail[2]} id={detail[2]} user={user} />
       );
     if (user === undefined) return <p role="status">Chargement du compte…</p>;
-    if ((path === "/planning" || path === "/registrations") && student)
-      return (
-        <Planning key={path} registrationsOnly={path === "/registrations"} />
-      );
+   // Calendrier: accessible aux étudiants et aux administrateurs
+// Calendrier accessible aux étudiants, administrateurs et annonceurs
+if (path === "/planning" && (student || admin || announcer))
+  return <Planning key={path} />;
+
+// Mes inscriptions: réservé aux étudiants
+if (path === "/registrations" && student)
+  return <Planning key={path} registrationsOnly />;
     if (path === "/memberships" && student) return <Memberships />;
     if (path === "/profile" && student)
       return <StudentProfile user={user} onChanged={setUser} />;
