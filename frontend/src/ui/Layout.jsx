@@ -51,7 +51,6 @@ export function Layout({ user, path, onLogout, children }) {
   const student = user?.role === "ETUDIANT";
   const manager =
     student && user.clubs.some((c) => c.roleDansClub === "RESPONSABLE");
-  const organizer = manager || user?.role === "ANNONCEUR";
   const admin = user?.role === "ADMINISTRATEUR";
   const announcing = user?.role === "ANNONCEUR";
   const organizing = manager || announcing;
@@ -547,7 +546,7 @@ const links = administering
   </div>
 </footer>
 
-{(user || (path !== "/home" && path !== "/")) && <Assistant />}      </div>
+{user && <Assistant />}      </div>
     </div>
   );
 }

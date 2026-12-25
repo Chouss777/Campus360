@@ -405,7 +405,7 @@ export function StudentProfile({ user, onChanged }) {
                 <div className="form-group">
                   <label>Formation / Filière *</label>
 
-                  {!niveau ? (
+                  {!formationsParNiveau[niveau] ? (
                     <p>Veuillez d'abord sélectionner votre niveau.</p>
                   ) : (
                     <div className="formations-list">
