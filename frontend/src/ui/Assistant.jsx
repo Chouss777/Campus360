@@ -104,8 +104,8 @@ export function Assistant({ inline = false }) {
         </section>
       )}
       {!inline && (
-        <button type="button" className="assistant-toggle" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? "Fermer l’assistant" : "Ouvrir l’assistant"}>
-          <Icon name="chat" size={20} /> <span>Assistant</span>
+        <button type="button" className="assistant-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
+          <Icon name="spark" size={18} /> {open ? "Fermer" : "Assistant IA"}
         </button>
       )}
     </div>

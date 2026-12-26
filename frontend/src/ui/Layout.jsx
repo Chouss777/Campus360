@@ -35,6 +35,21 @@ export function Layout({ user, path, onLogout, children }) {
     document.removeEventListener("pointerdown", handleOutsideClick);
   };
 }, []);
+  // Sens du défilement : l'en-tête se cache en descendant, la barre du bas en remontant (voir mvp2.css).
+  const shell = useRef(null);
+  useEffect(() => {
+    let last = window.scrollY;
+    function track() {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const y = Math.min(Math.max(window.scrollY, 0), max); // ignore le rebond d'iOS
+      if (y < 8) delete shell.current.dataset.scroll;
+      else if (Math.abs(y - last) < 8) return;
+      else shell.current.dataset.scroll = y > last ? "down" : "up";
+      last = y;
+    }
+    window.addEventListener("scroll", track, { passive: true });
+    return () => window.removeEventListener("scroll", track);
+  }, []);
   function closeNavigation() {
     setOpen(false);
     if (mobile)
@@ -142,6 +157,7 @@ const links = administering
   }
   return (
     <div
+    ref={shell}
     className={`app-layout ${!user ? "guest-layout" : ""}${manager ? "manager-layout" : ""} ${student && !organizing && !administering ? "student-layout" : ""} ${organizing ? "organizer-layout" : ""} ${administering ? "admin-layout" : ""} ${path === "/home" ? "home-layout" : ""}`}    >
       <a
         className="skip-link"
@@ -293,7 +309,6 @@ const links = administering
     <Icon name="search" size={20} />
   </button>
 )}
-          {user && path !== "/dashboard" && <Assistant />}
           {user ? (
            
              
@@ -498,6 +513,7 @@ const links = administering
     </a>
   ))}
 </nav>
+{user && path !== "/dashboard" && <Assistant />}
       </div>
     </div>
   );
