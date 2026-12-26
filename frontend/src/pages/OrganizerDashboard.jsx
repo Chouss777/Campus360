@@ -2,11 +2,13 @@ import { useResource } from "../hooks.js";
 import { ResourceState, Badge } from "../components.jsx";
 import { Artwork } from "../ui/Artwork.jsx";
 import { Icon } from "../ui/Icons.jsx";
+import { StatTile } from "../ui/workspace.jsx";
 import { eventDate } from "../ui/presentation.js";
 
 export function OrganizerDashboard({ user }) {
   const resource = useResource("/managed/events");
   const events = resource.data || [];
+  const count = (statut) => events.filter((e) => e.statut === statut).length;
   const recent = events
     .filter((event) => event.statut !== "ANNULE" && !event.passe)
     .sort((a, b) => new Date(a.dateHeureDebut) - new Date(b.dateHeureDebut))
@@ -15,11 +17,10 @@ export function OrganizerDashboard({ user }) {
     <>
       <header className="page-heading row dashboard-heading">
         <div>
-          <h1>Tableau de bord · Annonceur</h1>
+          <h1>Mes événements en bref</h1>
           <p>
-            <strong>Bonjour, {user.prenom} !</strong>
-            <br />
-            Gérez vos événements et animez la vie de votre campus.
+            Bonjour {user.prenom}. Suivez vos inscriptions et préparez vos
+            prochains événements.
           </p>
         </div>
         <a className="button primary" href="#/manage/events/new">
@@ -27,27 +28,14 @@ export function OrganizerDashboard({ user }) {
         </a>
       </header>
       <ResourceState resource={resource}>
-        <div className="event-counters">
-          {[
-            ["PUBLIE", "Événements publiés", "calendar"],
-            ["BROUILLON", "Brouillons à préparer", "edit"],
-            ["SUSPENDU", "Événements suspendus", "shield"],
-            ["INSCRITS", "Inscriptions confirmées", "users"],
-          ].map(([status, label, icon]) => (
-            <div className="counter-card" key={status}>
-              <span className="counter-icon">
-                <Icon name={icon} size={27} />
-              </span>
-              <div>
-                <strong>
-                  {status === "INSCRITS"
-                    ? events.reduce((total, e) => total + e.capaciteMax - e.placesRestantes, 0)
-                    : events.filter((e) => e.statut === status).length}
-                </strong>
-                <span>{label}</span>
-              </div>
-            </div>
-          ))}
+        <div className="ws-stats">
+          <StatTile label="Événements publiés" value={count("PUBLIE")} />
+          <StatTile label="Brouillons à préparer" value={count("BROUILLON")} />
+          <StatTile label="Événements suspendus" value={count("SUSPENDU")} />
+          <StatTile
+            label="Inscriptions confirmées"
+            value={events.reduce((total, e) => total + e.capaciteMax - e.placesRestantes, 0)}
+          />
         </div>
         <header className="section-heading">
           <h2>Mes événements à venir</h2>
@@ -83,12 +71,12 @@ export function OrganizerDashboard({ user }) {
                         </a>
                       </div>
                     </td>
-                    <td>{eventDate(e)}</td>
-                    <td>
+                    <td data-label="Date">{eventDate(e)}</td>
+                    <td data-label="Inscriptions">
                       {e.capaciteMax - e.placesRestantes} inscrit
                       {e.capaciteMax - e.placesRestantes > 1 ? "s" : ""}
                     </td>
-                    <td>
+                    <td data-label="Statut">
                       <Badge>{e.statut}</Badge>
                     </td>
                     <td>
@@ -108,7 +96,7 @@ export function OrganizerDashboard({ user }) {
         ) : (
           <div className="empty">
             <Icon name="calendar" size={32} />
-            <h3>Votre prochain événement commence ici</h3>
+            <h3>Aucun événement à venir</h3>
             <p>Créez un brouillon, puis publiez-le lorsque tout est prêt.</p>
             <a className="button primary" href="#/manage/events/new">
               Créer un événement

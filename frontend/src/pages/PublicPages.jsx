@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { api, dateTime, navigate } from "../api.js";
-import { useResource } from "../hooks.js";
-import { Action, Badge, ClubCard, EventList, ResourceState } from "../components.jsx";
+import { usePageTitle, useResource } from "../hooks.js";
+import { Action, ClubCard, EventList, ResourceState } from "../components.jsx";
 import { Ticket } from "../campus/Ticket.jsx";
+import { byDate } from "../campus/events.js";
 import { ClubAvatar } from "../ui/ClubAvatar.jsx";
 import { Icon } from "../ui/Icons.jsx";
+import { members } from "../ui/presentation.js";
 
 function authenticateReturn(path) {
   sessionStorage.setItem("campus360:returnTo", path);
@@ -20,6 +22,7 @@ export function EventDetail({ id, user }) {
   const [confirmation, setConfirmation] = useState(null);
   const [tab, setTab] = useState("description");
   const event = resource.data;
+  usePageTitle(event?.titre);
   const registration = registrations.data?.find(
     (item) => item.evenementId === id && item.statut === "CONFIRMEE",
   );
@@ -86,7 +89,7 @@ export function EventDetail({ id, user }) {
                     <p>Les inscriptions sont réservées aux étudiants.</p>
                   )}
                 </ResourceState>
-                {!user && (
+                {!user && !event.passe && (
                   <small>Connectez-vous avec votre compte universitaire.</small>
                 )}
               </div>
@@ -197,7 +200,7 @@ export function EventDetail({ id, user }) {
                 <h2>Organisé par</h2>
                 <div className="organizer-identity">
                   <span className="organizer-symbol">
-                    <Icon name={event.clubId ? "spark" : "users"} />
+                    <ClubAvatar club={clubs.data?.find((club) => club.id === event.clubId) || {}} />
                   </span>
                   <div>
                     {event.clubId && event.clubActif ? (
@@ -255,12 +258,12 @@ export function EventDetail({ id, user }) {
             <section className="success" role="status">
               <h2>Votre inscription est confirmée</h2>
               <p>
-                {confirmation.titre} ·{" "}
+                {confirmation.titre},{" "}
                 {dateTime(
                   confirmation.dateHeureDebut,
                   confirmation.dateHeureDebutCampus,
-                )}{" "}
-                · {confirmation.lieu}
+                )}
+                , {confirmation.lieu}
               </p>
               <p>Un courriel récapitulatif vous est envoyé.</p>
               <a href="#/registrations">Voir mes inscriptions</a>
@@ -274,6 +277,8 @@ export function EventDetail({ id, user }) {
 
 export function ClubDirectory() {
   const resource = useResource("/clubs");
+  const events = useResource("/events");
+  const upcoming = (events.data || []).filter((event) => !event.passe).sort(byDate);
   const [query, setQuery] = useState("");
   const clubs = (resource.data || []).filter((c) =>
     (c.nomClub + " " + c.description + " " + c.categorie)
@@ -284,19 +289,8 @@ export function ClubDirectory() {
     <>
       <header className="page-heading">
         <h1>Clubs universitaires</h1>
-        <p>Rencontrez votre communauté et faites vivre vos passions.</p>
+        <p>Chaque club est tenu par des étudiants de la FPK. Ouvrez une fiche pour demander à le rejoindre.</p>
       </header>
-      <section className="directory-banner">
-        <div>
-          <h2>
-            Un campus. Des passions.
-            <br />
-            Votre communauté.
-          </h2>
-          <p>Découvrez les clubs et demandez à les rejoindre.</p>
-        </div>
-        <Icon name="users" size={100} />
-      </section>
       <div className="directory-search">
         <Icon name="search" size={19} />
         <input
@@ -308,11 +302,13 @@ export function ClubDirectory() {
         />
       </div>
       <ResourceState resource={resource}>
-        <div className="grid">
-          {clubs.map((club) => (
-            <ClubCard key={club.id} club={club} />
-          ))}
-        </div>
+        {clubs.length > 0 && (
+          <div className="club-list">
+            {clubs.map((club) => (
+              <ClubCard key={club.id} club={club} next={upcoming.find((event) => event.clubId === club.id)} />
+            ))}
+          </div>
+        )}
         {clubs.length === 0 && (
           <p className="empty">Aucun club ne correspond à votre recherche.</p>
         )}
@@ -328,6 +324,7 @@ export function ClubDetail({ id, user }) {
   );
   const [past, setPast] = useState(false);
   const club = resource.data;
+  usePageTitle(club?.nomClub);
   const membership = memberships.data?.find((item) => item.clubId === id);
   const pending = membership?.statut === "EN_ATTENTE";
   const member = membership?.statut === "ACCEPTE";
@@ -343,12 +340,8 @@ export function ClubDetail({ id, user }) {
               <ClubAvatar club={club} size={40} />
             </span>
             <div>
-              <Badge>{club.categorie}</Badge>
-              <h1>{club.nomClub}</h1>
-              <p className="icon-line">
-                <Icon name="users" size={17} />
-                {club.nombreMembres} membres
-              </p>
+              <h1 dir="auto">{club.nomClub}</h1>
+              <p>{club.categorie}, {members(club.nombreMembres)}</p>
             </div>
           </header>
           <div className="detail-layout club-detail-layout">
@@ -363,13 +356,8 @@ export function ClubDetail({ id, user }) {
               )}
             </article>
             <aside className="card club-join">
-              <span className="auth-symbol">
-                <Icon name="users" size={25} />
-              </span>
-              <h2>Faites partie de l’aventure</h2>
-              <p>
-                Rejoignez la communauté et participez aux activités du club.
-              </p>
+              <h2>Adhésion</h2>
+              <p>Un responsable du club répond à chaque demande.</p>
               {club.contact && (
                 <p className="club-contact">
                   <strong>Contact</strong>

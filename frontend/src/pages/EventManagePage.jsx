@@ -56,7 +56,7 @@ export function ManagedEventPage({ id, admin = false }) {
                 <Artwork category={event.categorie} title={event.titre} organizer={event.organisateur} />
               </span>
               <div>
-                <span className="eyebrow">{event.clubId ? "Événement de club" : "Événement d’annonceur"} · {event.organisateur}</span>
+                <span className="eyebrow">{event.clubId ? "Événement de club" : "Événement d’annonceur"}, {event.organisateur}</span>
                 <h1>{event.titre}</h1>
                 <span className="ws-stack">
                   <Badge>{event.statut}</Badge>
@@ -115,10 +115,10 @@ export function ManagedEventPage({ id, admin = false }) {
               <Icon name="alert" size={16} /> {STATUS_HELP[event.statut]}
             </p>
             <div className="ws-stats ws-event-stats">
-              <StatTile icon="check" label="Inscriptions confirmées" value={event.capaciteMax - event.placesRestantes} />
-              <StatTile icon="users" label="Places restantes" value={event.placesRestantes} detail={`sur ${event.capaciteMax}`} />
-              <StatTile icon="calendar" label="Début" value={formatDay(event.dateHeureDebut)} detail={dateTime(event.dateHeureDebut, event.dateHeureDebutCampus)} />
-              <StatTile icon="pin" label="Lieu" value={event.lieu} />
+              <StatTile label="Inscriptions confirmées" value={event.capaciteMax - event.placesRestantes} />
+              <StatTile label="Places restantes" value={event.placesRestantes} detail={`sur ${event.capaciteMax}`} />
+              <StatTile label="Début" value={formatDay(event.dateHeureDebut)} detail={dateTime(event.dateHeureDebut, event.dateHeureDebutCampus)} />
+              <StatTile label="Lieu" value={event.lieu} />
             </div>
             <div className="ws-columns">
               <section className="card ws-panel">
@@ -158,8 +158,8 @@ export function ManagedEventPage({ id, admin = false }) {
                           </strong>
                           <small>
                             {registration.email}
-                            {registration.filiere ? ` · ${registration.filiere}` : ""}
-                            {registration.niveau ? ` · ${registration.niveau}` : ""}
+                            {registration.filiere ? `, ${registration.filiere}` : ""}
+                            {registration.niveau ? `, ${registration.niveau}` : ""}
                           </small>
                           <small>Inscrit le {formatDay(registration.dateInscription)}</small>
                         </div>

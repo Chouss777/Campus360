@@ -76,7 +76,7 @@ export function Home({ user }) {
         <div className="steps">
           {tour.map((e) => <div className="step" key={e.id}><Ticket event={e} clubs={clubs} /></div>)}
           <div className="step step-clubs">
-            <h2>{clubs.length > 1 ? `${clubs.length} clubs gravitent autour de la faculté.` : "Les clubs gravitent autour de la faculté."}</h2>
+            <h2>{clubs.length > 1 ? `${clubs.length} clubs à rejoindre à la faculté.` : "Les clubs de la faculté."}</h2>
             <p>Chacun est tenu par des étudiants. Demandez à rejoindre le vôtre.</p>
             <a className="btn big" href="#/clubs">Choisir un club</a>
           </div>
@@ -127,7 +127,7 @@ function AssistantExample({ events, clubs }) {
   const [asked, setAsked] = useState([0]);
   return (
     <section className="example" aria-labelledby="example-title">
-      <h2 id="example-title">Demandez-lui votre semaine.</h2>
+      <h2 id="example-title">Un assistant qui connaît le programme</h2>
       <p>L’assistant cherche dans les événements et les clubs de la plateforme. Voici un exemple ; connectez-vous pour poser vos questions.</p>
       <div className="chat" aria-live="polite">
         {asked.filter((i) => script[i]).map((i) => <div key={i}><p className="me">{script[i][0]}</p><p className="ai">{script[i][1]}</p></div>)}

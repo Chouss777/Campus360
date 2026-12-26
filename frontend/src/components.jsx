@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useResource } from "./hooks.js";
-import { TicketRow } from "./campus/Ticket.jsx";
-import { Icon } from "./ui/Icons.jsx";
+import { Stub, TicketRow } from "./campus/Ticket.jsx";
+import { members } from "./ui/presentation.js";
 import { ClubAvatar } from "./ui/ClubAvatar.jsx";
 import { toast } from "./ui/toast.js";
 
@@ -149,26 +149,24 @@ export function Badge({ children }) {
   );
 }
 
-export function ClubCard({ club, heading = "h2" }) {
-  const Title = heading;
+/** Ligne de l'annuaire : le club à gauche, son prochain événement à droite. */
+export function ClubCard({ club, next }) {
   return (
-    <article className="card club-card discovery-card">
-      <div className="row">
-        <span className="club-monogram"><ClubAvatar club={club} /></span>
-        <Badge>{club.categorie}</Badge>
+    <article className="club-row">
+      <span className="club-monogram"><ClubAvatar club={club} /></span>
+      <div className="club-row-main">
+        <h2 dir="auto"><a href={`#/clubs/${club.id}`}>{club.nomClub}</a></h2>
+        <p className="club-row-meta">{club.categorie}, {members(club.nombreMembres)}</p>
+        <p className="club-excerpt">{club.description}</p>
       </div>
-      <Title className="club-card-title">
-        <a className="discovery-link" href={`#/clubs/${club.id}`}>{club.nomClub}</a>
-      </Title>
-      <p className="club-excerpt">{club.description}</p>
-      <div className="club-card-bottom">
-        <span className="icon-line">
-          <Icon name="users" size={16} /> {club.nombreMembres} membres
-        </span>
-        <span className="text-link" aria-hidden="true">
-          Découvrir le club <Icon name="arrow" size={15} />
-        </span>
-      </div>
+      {next ? (
+        <a className="club-row-next" href={`#/events/${next.id}`}>
+          <Stub event={next} />
+          <strong>{next.titre}</strong>
+        </a>
+      ) : (
+        <p className="club-row-next">Aucun événement prévu</p>
+      )}
     </article>
   );
 }

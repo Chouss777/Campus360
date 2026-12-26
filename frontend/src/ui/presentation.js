@@ -8,3 +8,5 @@ export function eventDate(event, part = "date", end = false) {
     timeZone: campus ? "UTC" : "Africa/Casablanca",
   }).format(new Date(campus ? `${campus}Z` : event[key]));
 }
+
+export const members = (count) => `${count} membre${count > 1 ? "s" : ""}`;

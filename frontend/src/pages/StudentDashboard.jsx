@@ -23,6 +23,7 @@ export function StudentDashboard({ user }) {
   const ahead = [...open, ...mine.filter((event) => !open.some((item) => item.id === event.id))].sort(byDate);
   const next = mine.find((event) => event.statut === "PUBLIE");
   const shown = ahead.find((event) => event.id === picked) ?? next ?? null;
+  const others = mine.filter((event) => event !== shown);
   const pick = (event) => {
     transition(() => flushSync(() => setPicked(event.id)));
     document.getElementById("mon-billet").scrollIntoView({ block: "nearest" });
@@ -56,8 +57,8 @@ export function StudentDashboard({ user }) {
           <Assistant inline />
         </div>
         <div className="space-bottom">
-          <section><h2>Vos billets</h2><div className="slips">
-            {mine.length ? mine.map((event) => <TicketRow key={event.id} event={event} clubs={clubs.data} booked selected={shown?.id === event.id} onSelect={pick} note={event.statut === "SUSPENDU" ? "Votre inscription est conservée." : undefined} />) : <p>Vos réservations apparaîtront ici.</p>}</div>
+          <section><h2>{others.length < mine.length ? "Vos autres billets" : "Vos billets"}</h2><div className="slips">
+            {others.length ? others.map((event) => <TicketRow key={event.id} event={event} clubs={clubs.data} booked onSelect={pick} note={event.statut === "SUSPENDU" ? "Votre inscription est conservée." : undefined} />) : <p>{mine.length ? "Aucune autre réservation pour le moment." : "Vos réservations apparaîtront ici."}</p>}</div>
             <a className="link" href="#/registrations">Toutes mes inscriptions</a></section>
           <section><h2>Pour vous</h2><div className="slips">
             {suggestions.length ? suggestions.map(({ event, reason }) => <TicketRow key={event.id} event={event} clubs={clubs.data} selected={shown?.id === event.id} onSelect={pick} note={reason ? `Lié à votre intérêt : ${reason}` : `${stateOf(event)} disponibles`} />) : <p>Rien de nouveau pour le moment.</p>}</div>

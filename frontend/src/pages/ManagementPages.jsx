@@ -101,15 +101,15 @@ export function ManagedEvents({ admin = false }) {
                         </div>
                       </a>
                     </td>
-                    <td>
+                    <td data-label="Date et lieu">
                       {dateTime(event.dateHeureDebut, event.dateHeureDebutCampus)}
                       <small>{event.lieu}</small>
                     </td>
-                    <td>
+                    <td data-label="Inscriptions">
                       {event.capaciteMax - event.placesRestantes} / {event.capaciteMax}
                       <small>{event.placesRestantes} places restantes</small>
                     </td>
-                    <td>
+                    <td data-label="Statut">
                       <Badge>{event.statut}</Badge>
                       {event.passe && <small>Terminé</small>}
                     </td>
@@ -177,8 +177,7 @@ export function Members({ user }) {
       <header className="page-heading">
         <h1>Membres et demandes</h1>
         <p>
-          {club ? `${club.nomClub} · ` : ""}Accueillez les nouveaux membres et
-          suivez les demandes de votre club.
+          Répondez aux demandes et gérez les membres{club ? ` de ${club.nomClub}` : ""}.
         </p>
       </header>
       <ClubSwitcher clubs={clubs} value={selected} onChange={setSelected} />
@@ -208,10 +207,10 @@ export function Members({ user }) {
                       </div>
                     </div>
                   </td>
-                  <td>
+                  <td data-label="État">
                     <Badge>{labels[member.statut]}</Badge>
                   </td>
-                  <td>
+                  <td data-label="Rôle dans le club">
                     {member.roleDansClub === "RESPONSABLE"
                       ? "Responsable"
                       : "Membre"}

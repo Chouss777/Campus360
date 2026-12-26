@@ -52,7 +52,7 @@ export function AuthLayout({ children }) {
             <circle cx="68" cy="85" r="2.5" />
           </svg>
           <a className="auth-brand" href="#/home">
-            <img src={logo} alt="Campus360 — Accueil" />
+            <img src={logo} alt="Campus360, accueil" />
           </a>
           <span className="auth-logo-shadow" aria-hidden="true" />
         </div>
@@ -68,7 +68,7 @@ export function AuthLayout({ children }) {
           </p>
           <div className="auth-promise">
             <Icon name="shield" size={17} />
-            <span>Votre communauté universitaire, au même endroit.</span>
+            <span>Les événements et les clubs de la FPK Khouribga.</span>
           </div>
         </div>
       </aside>

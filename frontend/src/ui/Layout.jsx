@@ -293,6 +293,7 @@ const links = administering
     <Icon name="search" size={20} />
   </button>
 )}
+          {user && path !== "/dashboard" && <Assistant />}
           {user ? (
            
              
@@ -489,7 +490,6 @@ const links = administering
   </div>
 </footer>
 
-{user && path !== "/dashboard" && <Assistant />}
 <nav className="tab-bar" aria-label="Navigation mobile">
   {mainLinks.map(([href, label, icon]) => (
     <a key={href} href={`#${href}`} aria-current={isCurrent(href) ? "page" : undefined}>

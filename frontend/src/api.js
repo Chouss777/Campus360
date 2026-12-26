@@ -29,7 +29,7 @@ export async function api(path, options = {}) {
     if (response.status === 401)
       window.dispatchEvent(new Event("campus360:session-expired"));
     const message =
-      data.errors?.join(" · ") ||
+      data.errors?.join(", ") ||
       data.detail ||
       (response.status === 401
         ? "Connectez-vous pour continuer."

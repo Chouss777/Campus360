@@ -266,11 +266,11 @@ export function EventWizard({ event = {}, user, onSaved, onCancel }) {
                   </div>
                   <div>
                     <dt>Début (heure de votre appareil)</dt>
-                    <dd>{values.dateHeureDebut.replace("T", " · ")}</dd>
+                    <dd>{values.dateHeureDebut.replace("T", " à ")}</dd>
                   </div>
                   <div>
                     <dt>Fin (heure de votre appareil)</dt>
-                    <dd>{values.dateHeureFin.replace("T", " · ")}</dd>
+                    <dd>{values.dateHeureFin.replace("T", " à ")}</dd>
                   </div>
                 </dl>
               </div>
@@ -287,10 +287,10 @@ export function EventWizard({ event = {}, user, onSaved, onCancel }) {
                   ) : (
                     <>
                       <option value="BROUILLON">
-                        Brouillon — préparer sans publier
+                        Brouillon, à préparer sans publier
                       </option>
                       <option value="PUBLIE">
-                        Publié — visible dans le catalogue
+                        Publié, visible dans le catalogue
                       </option>
                       {event.id && <option value="ANNULE">Annulé</option>}
                     </>

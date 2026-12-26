@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "./api.js";
-import { useLocation } from "./hooks.js";
+import { useLocation, usePageTitle } from "./hooks.js";
 import { Layout } from "./ui/Layout.jsx";
 import { AuthLayout } from "./ui/AuthLayout.jsx";
 import { Home } from "./pages/Home.jsx";
@@ -43,10 +43,42 @@ const ADMIN_USER = new RegExp(`^/admin/users/${UUID}(/edit|/manage|/delete)?$`, 
 const ADMIN_CLUB = new RegExp(`^/admin/clubs/${UUID}$`, "i");
 const MANAGED_EVENT = new RegExp(`^/(manage|admin)/events/${UUID}(/edit)?$`, "i");
 
+const TITLES = {
+  "/": "Vie universitaire à la FPK Khouribga",
+  "/home": "Vie universitaire à la FPK Khouribga",
+  "/events": "Événements",
+  "/clubs": "Clubs universitaires",
+  "/calendar": "Calendrier du campus",
+  "/planning": "Mon planning",
+  "/registrations": "Mes inscriptions",
+  "/memberships": "Mes adhésions",
+  "/profile": "Mon profil",
+  "/dashboard": "Mon espace",
+  "/login": "Connexion",
+  "/register": "Créer un compte",
+  "/verify": "Vérifier mon adresse",
+  "/forgot": "Mot de passe oublié",
+  "/reset": "Nouveau mot de passe",
+  "/manage": "Tableau de bord",
+  "/manage/club": "Fiche du club",
+  "/manage/members": "Membres et demandes",
+  "/manage/events": "Mes événements",
+  "/manage/events/new": "Créer un événement",
+  "/admin": "Administration",
+  "/admin/events": "Modération des événements",
+  "/admin/clubs": "Gestion des clubs",
+  "/admin/clubs/new": "Créer un club",
+  "/admin/users": "Comptes et rôles",
+};
+const titleOf = (path) =>
+  TITLES[path] ||
+  (path.startsWith("/admin/users/") ? "Compte" : /^\/(admin\/)?clubs\//.test(path) ? "Club" : /\/events\//.test(path) ? "Événement" : "Page introuvable");
+
 export default function App() {
   const location = useLocation();
   const path = location.split("?")[0];
   const [user, setUser] = useState(undefined);
+  usePageTitle(titleOf(path));
 
   useEffect(() => {
     let active = true;
@@ -102,7 +134,7 @@ export default function App() {
     if (path === "/home" || path === "/") return <Home user={user} />;
     if (path === "/events") return <Catalogue key={location} user={user} />;
     if (path === "/clubs") return <ClubDirectory />;
-    if (path === "/calendar") return <Planning key={path} />;
+    if (path === "/calendar") return <Planning key={path} title="Calendrier du campus" />;
     if (detail)
       return detail[1] === "events" ? (
         <EventDetail key={detail[2]} id={detail[2]} user={user} />

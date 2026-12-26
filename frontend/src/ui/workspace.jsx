@@ -34,18 +34,13 @@ export function BackLink({ href, children }) {
   );
 }
 
-export function StatTile({ icon, label, value, detail, href }) {
+export function StatTile({ label, value, detail, href }) {
   const body = (
-    <>
-      <span className="counter-icon">
-        <Icon name={icon} size={24} />
-      </span>
-      <div>
-        <strong>{value}</strong>
-        <span>{label}</span>
-        {detail && <small>{detail}</small>}
-      </div>
-    </>
+    <div>
+      <strong>{value}</strong>
+      <span>{label}</span>
+      {detail && <small>{detail}</small>}
+    </div>
   );
   return href ? (
     <a className="counter-card ws-stat" href={href}>

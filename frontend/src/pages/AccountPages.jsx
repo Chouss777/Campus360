@@ -255,7 +255,7 @@ export function AuthPage({ mode = "login", onAuthenticated, returnTo }) {
             {mode === "reset" && (
               <>
                 <a href="#/forgot">Renvoyer un code</a>
-                {" · "}
+                {" ou "}
               </>
             )}
             <a href="#/login">Retour à la connexion</a>
@@ -337,7 +337,7 @@ export function StudentProfile({ user, onChanged }) {
 
             <h2>{user.prenom} {user.nom}</h2>
             <p>{user.email}</p>
-            <p>CNE / Apogée · {profile.cneApogee || "Non renseigné"}</p>
+            <p>CNE / Apogée : {profile.cneApogee || "Non renseigné"}</p>
           </div>
 
           {editing ? (
@@ -433,7 +433,7 @@ export function StudentProfile({ user, onChanged }) {
                 />
 
                 <Field
-                  label="Photo de profil · PNG ou JPEG, 2 Mo maximum"
+                  label="Photo de profil (PNG ou JPEG, 2 Mo maximum)"
                   name="photoFile"
                   type="file"
                   accept="image/png,image/jpeg"
@@ -513,11 +513,11 @@ export function StudentProfile({ user, onChanged }) {
   <div className="profile-clubs-heading">
     <div>
       <h3>Mes clubs</h3>
-      <p>Retrouvez les communautés dont vous faites partie.</p>
+      <p>Les clubs dont vous êtes membre.</p>
     </div>
 
     <a href="#/clubs" className="profile-clubs-discover">
-      Découvrir les clubs <span>→</span>
+      Découvrir les clubs
     </a>
   </div>
 
@@ -553,7 +553,7 @@ export function StudentProfile({ user, onChanged }) {
 
             {club.statutActif ? (
               <a href={`#/clubs/${club.id}`}>
-                Découvrir le club <span>→</span>
+                Voir la page du club
               </a>
             ) : (
               <span className="profile-club-inactive">
@@ -583,7 +583,7 @@ export function Memberships() {
       <header className="page-heading row">
         <div>
           <h1>Mes adhésions</h1>
-          <p>Suivez vos demandes et retrouvez la communauté de vos clubs.</p>
+          <p>L’état de vos demandes et les clubs dont vous êtes membre.</p>
         </div>
         <a className="button primary" href="#/clubs">
           <Icon name="plus" size={16} /> Découvrir les clubs
@@ -621,7 +621,7 @@ export function Memberships() {
 }
 
 
-export function Planning({ registrationsOnly = false }) {
+export function Planning({ registrationsOnly = false, title = "Mon planning" }) {
   const resource = useResource(
     registrationsOnly ? "/me/registrations" : "/events",
   );
@@ -692,9 +692,14 @@ export function Planning({ registrationsOnly = false }) {
     };
   });
 
-  const selectedEvents = calendarEvents.filter(
-    ({ event }) => getEventDate(event) === selectedDate,
-  );
+  // Sans jour choisi, la liste montre tout le mois affiché : sur téléphone, la grille n'a que des points.
+  const selectedEvents = calendarEvents
+    .filter(({ event }) =>
+      selectedDate
+        ? getEventDate(event) === selectedDate
+        : getEventDate(event).startsWith(dateKey(monthStart).slice(0, 7)),
+    )
+    .sort((a, b) => a.event.dateHeureDebut.localeCompare(b.event.dateHeureDebut));
 
   const monthTitle = new Intl.DateTimeFormat("fr-FR", {
     month: "long",
@@ -773,7 +778,7 @@ export function Planning({ registrationsOnly = false }) {
                       </p>
                     )}
 
-                    {registration.statut === "CONFIRMEE" && (
+                    {registration.statut === "CONFIRMEE" && !event.passe && (
                       <Action
                         success="Inscription annulée."
                         confirm="Annuler votre inscription à cet événement ?"
@@ -810,9 +815,9 @@ export function Planning({ registrationsOnly = false }) {
     <>
       <header className="page-heading row">
         <div>
-          <h1>Mon planning</h1>
+          <h1>{title}</h1>
           <p>
-            Consultez tous les événements de votre campus dans le calendrier.
+            Tous les événements du campus, mois par mois.
           </p>
         </div>
 
@@ -900,7 +905,8 @@ export function Planning({ registrationsOnly = false }) {
               <button
                 type="button"
                 aria-label="Mois précédent"
-                onClick={() =>
+                onClick={() => {
+                  setSelectedDate("");
                   setViewMonth(
                     (current) =>
                       new Date(
@@ -908,8 +914,8 @@ export function Planning({ registrationsOnly = false }) {
                         current.getMonth() - 1,
                         1,
                       ),
-                  )
-                }
+                  );
+                }}
               >
                 ‹
               </button>
@@ -933,7 +939,8 @@ export function Planning({ registrationsOnly = false }) {
               <button
                 type="button"
                 aria-label="Mois suivant"
-                onClick={() =>
+                onClick={() => {
+                  setSelectedDate("");
                   setViewMonth(
                     (current) =>
                       new Date(
@@ -941,8 +948,8 @@ export function Planning({ registrationsOnly = false }) {
                         current.getMonth() + 1,
                         1,
                       ),
-                  )
-                }
+                  );
+                }}
               >
                 ›
               </button>
@@ -980,7 +987,9 @@ export function Planning({ registrationsOnly = false }) {
                         : "has-upcoming-event"
                       : "",
                   ].join(" ")}
-                  onClick={() => setSelectedDate(key)}
+                  aria-pressed={selectedDate === key}
+                  aria-label={`${date.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}, ${dayEvents.length} événement${dayEvents.length > 1 ? "s" : ""}`}
+                  onClick={() => setSelectedDate(selectedDate === key ? "" : key)}
                 >
                   <span className="calendar-day-number">
                     {date.getDate()}
@@ -1020,23 +1029,16 @@ export function Planning({ registrationsOnly = false }) {
           </div>
         </section>
 
-        {selectedDate && (
-          <section className="calendar-selected-events">
+          <section className="calendar-selected-events" aria-live="polite">
             <h2>
-              Événements du{" "}
-              {new Date(`${selectedDate}T12:00:00`).toLocaleDateString(
-                "fr-FR",
-                {
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                },
-              )}
+              {selectedDate
+                ? `Événements du ${new Date(`${selectedDate}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`
+                : `Événements, ${monthTitle}`}
             </h2>
 
             {selectedEvents.length === 0 ? (
               <div className="empty">
-                Aucun événement pour cette journée.
+                {selectedDate ? "Aucun événement pour cette journée." : "Aucun événement ce mois-ci."}
               </div>
             ) : (
               <div className="registration-list">
@@ -1077,7 +1079,6 @@ export function Planning({ registrationsOnly = false }) {
               </div>
             )}
           </section>
-        )}
       </ResourceState>
     </>
   );

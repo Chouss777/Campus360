@@ -36,6 +36,13 @@ export function useResource(path) {
   };
 }
 
+/** Titre de l'onglet. Sans titre (donnée pas encore chargée), rien ne change. */
+export function usePageTitle(title) {
+  useEffect(() => {
+    if (title) document.title = `${title} | Campus360`;
+  }, [title]);
+}
+
 export function useLocation() {
   const [location, setLocation] = useState(
     window.location.hash.slice(1) || "/home",

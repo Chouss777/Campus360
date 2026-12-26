@@ -122,7 +122,7 @@ export function EventCalendar({ user }) {
             </div>
             <p className="ws-muted">
               {monthEvents.length} événement{monthEvents.length > 1 ? "s" : ""} ce mois
-              {student && ` · ${monthRegistered} inscription${monthRegistered > 1 ? "s" : ""}`}
+              {student && `, ${monthRegistered} inscription${monthRegistered > 1 ? "s" : ""}`}
             </p>
             {student && (
               <div className="category-tabs" aria-label="Événements affichés">
@@ -213,7 +213,7 @@ export function EventCalendar({ user }) {
                     <div>
                       <a href={`#/events/${event.id}`}>{event.titre}</a>
                       <small>
-                        <Icon name="pin" size={13} /> {event.lieu} · {event.organisateur}
+                        <Icon name="pin" size={13} /> {event.lieu}, {event.organisateur}
                       </small>
                     </div>
                     <span className={`ws-state is-${state.key}`}>

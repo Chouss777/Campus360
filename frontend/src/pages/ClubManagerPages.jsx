@@ -2,7 +2,7 @@ import { api, uploadImage } from "../api.js";
 import { useResource } from "../hooks.js";
 import { Action, Badge, Field, Form, ResourceState } from "../components.jsx";
 import { ClubAvatar } from "../ui/ClubAvatar.jsx";
-import { Artwork } from "../ui/Artwork.jsx";
+import { Stub } from "../campus/Ticket.jsx";
 import { Icon } from "../ui/Icons.jsx";
 import { eventDate } from "../ui/presentation.js";
 import { ClubSwitcher, Initials, Meter, StatTile } from "../ui/workspace.jsx";
@@ -53,7 +53,7 @@ export function ClubDashboard({ user }) {
       {club ? (
         <>
           <p className="ws-greeting">
-            Bonjour, <strong>{user.prenom}</strong> — voici l’essentiel de votre club.
+            Bonjour {user.prenom}, voici où en est votre club.
           </p>
           <ClubSwitcher clubs={list} value={selected} onChange={choose} />
           <ClubHero club={club}>
@@ -70,16 +70,15 @@ export function ClubDashboard({ user }) {
             )}
           </ClubHero>
           <div className="ws-stats">
-            <StatTile icon="users" label="Membres" value={club.nombreMembres} href="#/manage/members" />
+            <StatTile label="Membres" value={club.nombreMembres} href="#/manage/members" />
             <StatTile
-              icon="mail"
               label="Demandes en attente"
               value={club.demandesEnAttente}
               detail={club.demandesEnAttente ? "À traiter" : "Tout est à jour"}
               href="#/manage/members"
             />
-            <StatTile icon="calendar" label="Événements à venir" value={club.evenementsAVenir} href="#/manage/events" />
-            <StatTile icon="check" label="Inscriptions confirmées" value={club.inscriptionsConfirmees} />
+            <StatTile label="Événements à venir" value={club.evenementsAVenir} href="#/manage/events" />
+            <StatTile label="Inscriptions confirmées" value={club.inscriptionsConfirmees} />
           </div>
           <div className="ws-columns">
             <section className="card ws-panel">
@@ -139,13 +138,11 @@ export function ClubDashboard({ user }) {
                   <ul className="ws-list">
                     {upcoming.slice(0, 5).map((event) => (
                       <li key={event.id}>
-                        <span className="event-thumbnail ws-mini-art">
-                          <Artwork category={event.categorie} title={event.titre} organizer={event.organisateur} />
-                        </span>
+                        <Stub event={event} />
                         <div>
                           <a href={`#/manage/events/${event.id}`}>{event.titre}</a>
                           <small>
-                            {eventDate(event)} · {eventDate(event, "time")} · {event.lieu}
+                            {eventDate(event, "time")}, {event.lieu}
                           </small>
                           <Meter
                             value={event.capaciteMax - event.placesRestantes}
@@ -234,7 +231,7 @@ export function ClubEditor() {
               </label>
               <div className="form-grid">
                 <Field name="logoUrl" label="URL du logo" defaultValue={club.logoUrl || ""} />
-                <Field name="logoFile" label="Nouveau logo · PNG ou JPEG, 2 Mo" type="file" accept="image/png,image/jpeg" />
+                <Field name="logoFile" label="Nouveau logo (PNG ou JPEG, 2 Mo)" type="file" accept="image/png,image/jpeg" />
               </div>
               <Field name="contact" label="Contact du club" maxLength={500} defaultValue={club.contact || ""} />
               <label>

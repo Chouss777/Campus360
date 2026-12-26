@@ -25,10 +25,10 @@ export function AdminDashboard({ user }) {
     <>
       <header className="page-heading row dashboard-heading">
         <div>
-          <h1>Tableau de bord · Administration</h1>
+          <h1>Administration</h1>
           <p>
-            <strong>Bonjour, {user.prenom} !</strong> Voici l’activité de la
-            plateforme Campus360, calculée en temps réel.
+            Bonjour {user.prenom}. Voici les comptes, les clubs et les
+            événements de Campus360.
           </p>
         </div>
         <button type="button" onClick={resource.reload}>
@@ -40,31 +40,27 @@ export function AdminDashboard({ user }) {
           <>
             <div className="ws-stats">
               <StatTile
-                icon="users"
                 label="Utilisateurs"
                 value={stats.utilisateurs.total}
                 detail={`+${stats.utilisateurs.nouveaux} sur 30 jours`}
                 href="#/admin/users"
               />
               <StatTile
-                icon="grid"
                 label="Clubs actifs"
                 value={stats.clubs.actifs}
-                detail={`${stats.clubs.total} clubs · ${stats.clubs.adhesions} adhésions`}
+                detail={`${stats.clubs.total} au total, ${stats.clubs.adhesions} adhésions`}
                 href="#/admin/clubs"
               />
               <StatTile
-                icon="calendar"
                 label="Événements publiés"
                 value={stats.evenements.publies}
                 detail={`${stats.evenements.aVenir} à venir`}
                 href="#/admin/events"
               />
               <StatTile
-                icon="check"
                 label="Inscriptions confirmées"
                 value={stats.inscriptions.confirmees}
-                detail={`${stats.inscriptions.annulees} annulations`}
+                detail={`${stats.inscriptions.annulees} annulation${stats.inscriptions.annulees > 1 ? "s" : ""}`}
               />
             </div>
 
@@ -195,7 +191,7 @@ export function AdminDashboard({ user }) {
                       <li key={event.id}>
                         <div>
                           <a href={`#/admin/events/${event.id}`}>{event.titre}</a>
-                          <small>{event.organisateur} · {formatDay(event.dateHeureDebut)}</small>
+                          <small>{event.organisateur}, {formatDay(event.dateHeureDebut)}</small>
                         </div>
                         <Meter
                           value={event.confirmees}
@@ -225,7 +221,7 @@ export function AdminDashboard({ user }) {
                       <div>
                         <a href={`#/admin/clubs/${club.id}`}>{club.nomClub}</a>
                         <small>
-                          {club.membres} membre{club.membres > 1 ? "s" : ""} ·{" "}
+                          {club.membres} membre{club.membres > 1 ? "s" : ""},{" "}
                           {club.evenements} événement{club.evenements > 1 ? "s" : ""} publié
                           {club.evenements > 1 ? "s" : ""}
                         </small>
@@ -437,19 +433,19 @@ export function UsersList({ location }) {
                       </div>
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Rôle">
                     <RoleBadge role={account.role} />
                   </td>
-                  <td>
+                  <td data-label="Clubs">
                     <ClubChips clubs={account.clubs} />
                   </td>
-                  <td>
+                  <td data-label="État">
                     <span className="ws-stack">
                       <Badge>{account.actif ? "Actif" : "Suspendu"}</Badge>
                       {!account.estVerifie && <Badge>Non vérifié</Badge>}
                     </span>
                   </td>
-                  <td>{formatDay(account.dateCreation)}</td>
+                  <td data-label="Inscrit le">{formatDay(account.dateCreation)}</td>
                   <td>
                     <UserActions account={account} />
                   </td>
@@ -589,9 +585,9 @@ export function UserDetail({ id }) {
                       {account.inscriptions.map((registration) => (
                         <tr key={registration.id}>
                           <td>{registration.titre}</td>
-                          <td>{dateTime(registration.dateHeureDebut)}</td>
-                          <td><Badge>{registration.statut}</Badge></td>
-                          <td><Badge>{registration.statutEvenement}</Badge></td>
+                          <td data-label="Date">{dateTime(registration.dateHeureDebut)}</td>
+                          <td data-label="Inscription"><Badge>{registration.statut}</Badge></td>
+                          <td data-label="État de l’événement"><Badge>{registration.statutEvenement}</Badge></td>
                         </tr>
                       ))}
                     </tbody>
@@ -693,7 +689,7 @@ function ResponsibilityWarning({ clubs, action }) {
           {clubs.map((club) => (
             <li key={club.id}>
               <a href={`#/admin/clubs/${club.id}`}>
-                {club.nomClub} · changer le responsable
+                {club.nomClub} : changer le responsable
               </a>
             </li>
           ))}
@@ -773,8 +769,8 @@ export function UserManage({ id }) {
             <label>
               Accès au compte
               <select name="actif" defaultValue={String(account.actif)}>
-                <option value="true">Actif · peut se connecter</option>
-                <option value="false">Suspendu · connexion bloquée</option>
+                <option value="true">Actif, peut se connecter</option>
+                <option value="false">Suspendu, connexion bloquée</option>
               </select>
             </label>
           </Form>
@@ -941,7 +937,7 @@ export function AdminClubs() {
                       </div>
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Responsable(s)">
                     {club.responsables?.length ? (
                       club.responsables.map((manager) => (
                         <a key={manager.id} className="ws-block-link" href={`#/admin/users/${manager.id}`}>
@@ -952,13 +948,13 @@ export function AdminClubs() {
                       <span className="ws-chip is-pending">À désigner</span>
                     )}
                   </td>
-                  <td>{club.nombreMembres}</td>
-                  <td>{club.demandesEnAttente}</td>
-                  <td>
+                  <td data-label="Membres">{club.nombreMembres}</td>
+                  <td data-label="Demandes">{club.demandesEnAttente}</td>
+                  <td data-label="Événements">
                     {club.evenementsAVenir} à venir
                     <small>{club.evenementsTotal} au total</small>
                   </td>
-                  <td>
+                  <td data-label="Statut">
                     <Badge>{club.statutActif ? "Actif" : "Archivé"}</Badge>
                   </td>
                   <td>
@@ -986,8 +982,8 @@ function ClubFields({ club = {} }) {
         <label>
           Visibilité
           <select name="statutActif" defaultValue={String(club.statutActif ?? true)}>
-            <option value="true">Actif · visible dans l’annuaire</option>
-            <option value="false">Archivé · masqué</option>
+            <option value="true">Actif, visible dans l’annuaire</option>
+            <option value="false">Archivé, masqué</option>
           </select>
         </label>
       </div>
@@ -997,7 +993,7 @@ function ClubFields({ club = {} }) {
       </label>
       <div className="form-grid">
         <Field name="logoUrl" label="URL du logo (facultative)" defaultValue={club.logoUrl || ""} />
-        <Field name="logoFile" label="Importer un logo · PNG ou JPEG, 2 Mo" type="file" accept="image/png,image/jpeg" />
+        <Field name="logoFile" label="Importer un logo (PNG ou JPEG, 2 Mo)" type="file" accept="image/png,image/jpeg" />
       </div>
       <Field name="contact" label="Contact du club" maxLength={500} defaultValue={club.contact || ""} />
       <label>
@@ -1026,7 +1022,7 @@ function StudentSelect({ name, label, students, exclude = [], required = true })
           .filter((student) => student.estVerifie && !exclude.includes(student.id))
           .map((student) => (
             <option key={student.id} value={student.id}>
-              {student.prenom} {student.nom} · {student.email}
+              {student.prenom} {student.nom} ({student.email})
             </option>
           ))}
       </select>
@@ -1237,9 +1233,9 @@ export function AdminClubPage({ id }) {
                             </a>
                             <small>{member.email}</small>
                           </td>
-                          <td>{member.roleDansClub === "RESPONSABLE" ? "Responsable" : "Membre"}</td>
-                          <td><Badge>{member.statut}</Badge></td>
-                          <td>{formatDay(member.dateDemande)}</td>
+                          <td data-label="Rôle">{member.roleDansClub === "RESPONSABLE" ? "Responsable" : "Membre"}</td>
+                          <td data-label="État"><Badge>{member.statut}</Badge></td>
+                          <td data-label="Depuis">{formatDay(member.dateDemande)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1257,7 +1253,7 @@ export function AdminClubPage({ id }) {
               <p>
                 Ce club possède {club.evenementsTotal} événement
                 {club.evenementsTotal > 1 ? "s" : ""}. Pour conserver leur historique,
-                archivez-le depuis la fiche (Visibilité · Archivé).
+                archivez-le depuis la fiche (Visibilité : Archivé).
               </p>
             ) : (
               <>
